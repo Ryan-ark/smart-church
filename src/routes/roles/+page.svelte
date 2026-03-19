@@ -10,11 +10,22 @@
 			<p class="kicker">Roles</p>
 			<h1 class="page-title mt-3">Church roles and permissions</h1>
 			<p class="page-copy mt-4">
-				This first pass exposes the seeded system roles and their effective
-				permissions so admin users can verify the access model.
+				Church roles are now editable. System roles stay protected from deletion,
+				while custom roles can be created and maintained here.
 			</p>
 		</div>
-		<p class="text-sm text-muted">{data.roles.length} role(s)</p>
+		<div class="flex items-center gap-3">
+			<p class="text-sm text-muted">{data.roles.length} role(s)</p>
+			{#if data.canManageRoles}
+				<a href="/roles/create" class="no-underline">
+					<span
+						class="inline-flex rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white shadow-sm"
+					>
+						Create role
+					</span>
+				</a>
+			{/if}
+		</div>
 	</div>
 
 	<div class="mt-8 space-y-6">
@@ -27,18 +38,38 @@
 						</h2>
 						<p class="mt-1 text-sm text-muted">{role.description}</p>
 					</div>
-					<span class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong">
-						{role.slug}
-					</span>
+					<div class="flex flex-wrap gap-2">
+						<span class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong">
+							{role.slug}
+						</span>
+						{#if role.isSystemRole}
+							<span
+								class="rounded-full border border-warning/30 bg-warning/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-warning"
+							>
+								System role
+							</span>
+						{/if}
+					</div>
 				</div>
 
 				<div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-					{#each data.permissionKeys as permission}
-						<div class={`rounded-2xl border px-4 py-3 text-sm ${role.permissions.includes(permission) ? 'border-success/30 bg-success/5 text-ink' : 'border-line bg-canvas/60 text-muted'}`}>
+					{#each role.permissions as permission}
+						<div class="rounded-2xl border border-success/30 bg-success/5 px-4 py-3 text-sm text-ink">
 							{permission}
 						</div>
 					{/each}
 				</div>
+
+				{#if data.canManageRoles}
+					<div class="mt-5 border-t border-line/80 pt-5">
+						<a
+							href={`/roles/${role.id}/edit`}
+							class="text-sm font-semibold text-brand-strong no-underline"
+						>
+							Edit role
+						</a>
+					</div>
+				{/if}
 			</section>
 		{/each}
 	</div>

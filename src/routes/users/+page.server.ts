@@ -1,49 +1,61 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 
 import type { Actions, PageServerLoad } from './$types';
 
 import {
-	createUserSchema,
-	updateUserRoleSchema
+	createManagedUserSchema,
+	updateManagedUserChurchRoleSchema
 } from '$server/auth/auth.schema';
 import { auth } from '$server/auth/auth';
-import { requirePermission } from '$server/auth/guards';
-import { appRoles, normalizeRole } from '$server/auth/permissions';
+import { getActor, requireAuth } from '$server/auth/guards';
+import { appRoles } from '$server/auth/permissions';
+import { accessControlService } from '$server/features/access-control/access-control.service';
+import { getHttpErrorDetails } from '$server/shared/errors/http-error-map';
 
 export const load: PageServerLoad = async (event) => {
-	requirePermission(event, 'manage-users');
+	const actor = requireAuth(event);
+	const canManage = await accessControlService.userHasPermission(
+		actor.userId,
+		actor.role,
+		'manage_users'
+	);
 
-	const result = await auth.api.listUsers({
-		headers: event.request.headers,
-		query: {
-			limit: 100,
-			sortBy: 'createdAt',
-			sortDirection: 'desc'
-		}
-	});
+	if (!canManage) {
+		throw error(403, 'You do not have permission to manage church users.');
+	}
+
+	const [roles, users] = await Promise.all([
+		accessControlService.listRoles(),
+		accessControlService.listUsersWithRoles(actor)
+	]);
 
 	return {
-		roles: appRoles,
-		users: result.users.map((user) => ({
-			...user,
-			role: normalizeRole(user.role)
-		}))
+		compatibilityRoles: appRoles,
+		roles,
+		users
 	};
 };
 
 export const actions: Actions = {
 	createUser: async (event) => {
-		requirePermission(event, 'manage-users');
+		const actor = getActor(event);
+
+		if (!actor) {
+			return fail(401, {
+				intent: 'create-user',
+				message: 'You must be signed in to create accounts.'
+			});
+		}
 
 		const formData = await event.request.formData();
 		const values = {
 			name: String(formData.get('name') ?? ''),
 			email: String(formData.get('email') ?? ''),
 			password: String(formData.get('password') ?? ''),
-			role: String(formData.get('role') ?? 'viewer')
+			roleId: String(formData.get('roleId') ?? '')
 		};
 
-		const parsed = createUserSchema.safeParse(values);
+		const parsed = createManagedUserSchema.safeParse(values);
 
 		if (!parsed.success) {
 			return fail(400, {
@@ -55,35 +67,86 @@ export const actions: Actions = {
 		}
 
 		try {
+			const role = await accessControlService.getRole(parsed.data.roleId);
+			const compatibilityRole = (
+				appRoles.includes(role.slug as (typeof appRoles)[number])
+					? role.slug
+					: 'viewer'
+			) as (typeof appRoles)[number];
+
 			await auth.api.createUser({
-				body: parsed.data,
-				headers: event.request.headers
+				body: {
+					name: parsed.data.name,
+					email: parsed.data.email,
+					password: parsed.data.password,
+					role: compatibilityRole
+				}
+			});
+
+			const createdUsers = await auth.api.listUsers({
+				query: {
+					limit: 100,
+					sortBy: 'createdAt',
+					sortDirection: 'desc'
+				}
+			});
+			const createdUser = createdUsers.users.find(
+				(user) => user.email.toLowerCase() === parsed.data.email
+			);
+
+			if (!createdUser) {
+				return fail(400, {
+					intent: 'create-user',
+					form: values,
+					errors: {},
+					message:
+						'The account was created, but its church role could not be assigned automatically.'
+				});
+			}
+
+			await accessControlService.assignRoleToUser(actor, {
+				userId: createdUser.id,
+				roleId: parsed.data.roleId
 			});
 
 			return {
 				success: true,
 				intent: 'create-user'
 			};
-		} catch {
-			return fail(400, {
+		} catch (caught) {
+			const details = getHttpErrorDetails(caught);
+			return fail(details.status, {
 				intent: 'create-user',
 				form: values,
-				errors: {},
-				message: 'Unable to create the user. The email may already exist.'
+				errors:
+					(details.details?.fieldErrors as
+						| Record<string, string[] | undefined>
+						| undefined) ?? {},
+				message:
+					details.message === 'An unexpected server error occurred.'
+						? 'Unable to create the user. The email may already exist.'
+						: details.message
 			});
 		}
 	},
 
 	updateRole: async (event) => {
-		requirePermission(event, 'manage-users');
+		const actor = getActor(event);
+
+		if (!actor) {
+			return fail(401, {
+				intent: 'update-role',
+				message: 'You must be signed in to update church roles.'
+			});
+		}
 
 		const formData = await event.request.formData();
 		const values = {
 			userId: String(formData.get('userId') ?? ''),
-			role: String(formData.get('role') ?? 'viewer')
+			roleId: String(formData.get('roleId') ?? '')
 		};
 
-		const parsed = updateUserRoleSchema.safeParse(values);
+		const parsed = updateManagedUserChurchRoleSchema.safeParse(values);
 
 		if (!parsed.success) {
 			return fail(400, {
@@ -96,23 +159,24 @@ export const actions: Actions = {
 		}
 
 		try {
-			await auth.api.setRole({
-				body: parsed.data,
-				headers: event.request.headers
-			});
+			await accessControlService.assignRoleToUser(actor, parsed.data);
 
 			return {
 				success: true,
 				intent: 'update-role',
 				userId: parsed.data.userId
 			};
-		} catch {
-			return fail(400, {
+		} catch (caught) {
+			const details = getHttpErrorDetails(caught);
+			return fail(details.status, {
 				intent: 'update-role',
 				userId: values.userId,
 				form: values,
-				errors: {},
-				message: 'Unable to update the user role.'
+				errors:
+					(details.details?.fieldErrors as
+						| Record<string, string[] | undefined>
+						| undefined) ?? {},
+				message: details.message
 			});
 		}
 	}

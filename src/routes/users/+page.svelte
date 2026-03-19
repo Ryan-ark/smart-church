@@ -7,26 +7,45 @@
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
-	function getCreateUserValue(field: 'name' | 'email' | 'password' | 'role') {
-		if (form?.intent === 'create-user' && form.form && field in form.form) {
-			const value = (form.form as Record<string, unknown>)[field];
+	type FormShape = {
+		form?: Record<string, unknown>;
+		errors?: Record<string, string[] | undefined>;
+		message?: string;
+		intent?: string;
+		userId?: string;
+		success?: boolean;
+	};
+
+	function getFormState(): FormShape {
+		return (form ?? {}) as FormShape;
+	}
+
+	function getCreateUserValue(
+		field: 'name' | 'email' | 'password' | 'roleId'
+	) {
+		const formState = getFormState();
+		if (
+			formState.intent === 'create-user' &&
+			formState.form &&
+			field in formState.form
+		) {
+			const value = formState.form[field];
 			return typeof value === 'string' ? value : '';
 		}
 
-		return field === 'role' ? 'viewer' : '';
+		return field === 'roleId' ? data.roles[0]?.id ?? '' : '';
 	}
 
 	function getCreateUserError(
-		field: 'name' | 'email' | 'password' | 'role'
+		field: 'name' | 'email' | 'password' | 'roleId'
 	) {
-		if (
-			form?.intent !== 'create-user' ||
-			!form.errors
-		) {
+		const formState = getFormState();
+
+		if (formState.intent !== 'create-user' || !formState.errors) {
 			return undefined;
 		}
 
-		const errors = form.errors as Record<string, string[] | undefined>;
+		const errors = formState.errors;
 		const value = errors[field];
 		return Array.isArray(value) ? value[0] : undefined;
 	}
@@ -38,8 +57,9 @@
 			<p class="kicker">User Management</p>
 			<h1 class="page-title mt-3">Create role-scoped accounts</h1>
 			<p class="page-copy mt-4">
-				Only admins can create accounts and assign church roles. Public sign-up
-				stays disabled.
+				Only authorized staff can create accounts and assign church roles. Better
+				Auth's built-in role field now stays as compatibility metadata, while
+				church access comes from `church_user_roles`.
 			</p>
 		</div>
 
@@ -84,21 +104,22 @@
 			/>
 
 			<FormField
-				label="Role"
-				forId="role"
-				error={getCreateUserError('role')}
-				hint="Use staff for ministry operations, scanner for attendance devices, and viewer for livestream-only access."
+				label="Church role"
+				forId="roleId"
+				error={getCreateUserError('roleId')}
+				hint="System roles stay available, and custom church roles can now be assigned here."
 			>
 				{#snippet children()}
 					<select
-						id="role"
-						name="role"
+						id="roleId"
+						name="roleId"
 						class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
 					>
 						{#each data.roles as role}
 							<option
-								value={role}
-								selected={getCreateUserValue('role') === role}>{role}</option
+								value={role.id}
+								selected={getCreateUserValue('roleId') === role.id}
+								>{role.name}</option
 							>
 						{/each}
 					</select>
@@ -135,7 +156,7 @@
 					method="POST"
 					action="?/updateRole"
 				>
-					<input type="hidden" name="userId" value={user.id} />
+					<input type="hidden" name="userId" value={user.userId} />
 
 					<div class="flex flex-wrap items-start justify-between gap-4">
 						<div class="min-w-0">
@@ -143,28 +164,48 @@
 								{user.name}
 							</h3>
 							<p class="mt-1 text-sm text-muted">{user.email}</p>
+							<p class="mt-2 text-xs uppercase tracking-[0.16em] text-muted">
+								Auth compatibility role: {user.authRole ?? 'viewer'}
+							</p>
 						</div>
 
 						<div class="min-w-[12rem]">
 							<label class="flex flex-col gap-2 text-sm font-medium text-ink">
-								<span>Role</span>
+								<span>Church role</span>
 								<select
-									name="role"
+									name="roleId"
 									class="rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
 								>
 									{#each data.roles as role}
-										<option value={role} selected={user.role === role}>{role}</option>
+										<option
+											value={role.id}
+											selected={user.assignedRoles[0]?.id === role.id}
+										>
+											{role.name}
+										</option>
 									{/each}
 								</select>
 							</label>
 						</div>
 					</div>
 
+					{#if user.assignedRoles.length > 1}
+						<p class="mt-3 text-sm text-warning">
+							Multiple church roles were found for this user. Saving will collapse
+							them to the selected role.
+						</p>
+					{/if}
+
 					<div
 						class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line/80 pt-5"
 					>
 						<div class="text-sm text-muted">
-							{user.banned ? 'Banned user' : 'Active user'}
+							{#if user.assignedRoles[0]}
+								Assigned: {user.assignedRoles[0].name}
+							{:else}
+								No church role assigned yet
+							{/if}
+							{user.banned ? ' · Banned user' : ' · Active user'}
 						</div>
 						<Button type="submit" variant="secondary">Update role</Button>
 					</div>
