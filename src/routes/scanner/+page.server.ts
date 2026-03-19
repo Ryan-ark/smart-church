@@ -18,7 +18,8 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		canScan,
-		events: canScan ? await eventService.listUpcoming(actor) : []
+		events: canScan ? await eventService.listUpcoming(actor) : [],
+		selectedEventId: event.url.searchParams.get('eventId') ?? ''
 	};
 };
 

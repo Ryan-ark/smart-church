@@ -17,9 +17,7 @@
 	};
 
 	type BarcodeDetectorResult = { rawValue?: string };
-	type BarcodeDetectorCtor = new (options: {
-		formats: string[];
-	}) => {
+	type BarcodeDetectorCtor = new (options: { formats: string[] }) => {
 		detect: (source: HTMLVideoElement) => Promise<BarcodeDetectorResult[]>;
 	};
 
@@ -33,9 +31,8 @@
 
 	async function startScanner() {
 		const BarcodeDetectorClass = (
-			(window as Window & { BarcodeDetector?: BarcodeDetectorCtor })
-				.BarcodeDetector
-		);
+			window as Window & { BarcodeDetector?: BarcodeDetectorCtor }
+		).BarcodeDetector;
 
 		if (!videoElement || !BarcodeDetectorClass || !navigator.mediaDevices) {
 			barcodeStatus =
@@ -59,7 +56,9 @@
 
 			try {
 				const barcodes = await detector.detect(videoElement);
-				const qrInput = document.getElementById('qrValue') as HTMLInputElement | null;
+				const qrInput = document.getElementById(
+					'qrValue'
+				) as HTMLInputElement | null;
 
 				if (barcodes[0]?.rawValue && qrInput) {
 					qrInput.value = barcodes[0].rawValue;
@@ -67,7 +66,8 @@
 					return;
 				}
 			} catch {
-				barcodeStatus = 'Camera is running, but QR detection failed. Use manual entry if needed.';
+				barcodeStatus =
+					'Camera is running, but QR detection failed. Use manual entry if needed.';
 			}
 
 			requestAnimationFrame(scanFrame);
@@ -86,8 +86,8 @@
 		<p class="kicker">QR Scanner</p>
 		<h1 class="page-title mt-3">Record attendance by QR</h1>
 		<p class="page-copy mt-4">
-			Select the church event, then scan a member QR code. If the browser does not
-			support camera detection, you can paste the QR payload manually.
+			Select the church event, then scan a member QR code. If the browser does
+			not support camera detection, you can paste the QR payload manually.
 		</p>
 
 		{#if !data.canScan}
@@ -105,8 +105,15 @@
 				/>
 			</div>
 		{:else}
-			<div class="mt-6 overflow-hidden rounded-[1.75rem] border border-line bg-black">
-				<video bind:this={videoElement} class="aspect-video w-full object-cover" muted playsinline></video>
+			<div
+				class="mt-6 overflow-hidden rounded-[1.75rem] border border-line bg-black"
+			>
+				<video
+					bind:this={videoElement}
+					class="aspect-video w-full object-cover"
+					muted
+					playsinline
+				></video>
 			</div>
 			<p class="mt-4 text-sm text-muted">{barcodeStatus}</p>
 			{#if supportsBarcodeDetector}
@@ -127,7 +134,13 @@
 
 		<form class="mt-6 space-y-5" method="POST" action="?/recordAttendance">
 			{#if form?.message}
-				<div class={`rounded-3xl px-4 py-3 text-sm ${getFormState().success ? 'border border-success/30 bg-success/5 text-success' : 'border border-danger/30 bg-danger/5 text-danger'}`}>
+				<div
+					class={`rounded-3xl px-4 py-3 text-sm ${
+						getFormState().success
+							? 'border border-success/30 bg-success/5 text-success'
+							: 'border border-danger/30 bg-danger/5 text-danger'
+					}`}
+				>
 					{getFormState().message}
 				</div>
 			{/if}
@@ -146,7 +159,14 @@
 						class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
 					>
 						{#each data.events as event}
-							<option value={event.id}>{event.title} · {new Date(event.eventDate).toLocaleString()}</option>
+							<option
+								value={event.id}
+								selected={(typeof getFormState().form?.eventId === 'string'
+									? String(getFormState().form?.eventId)
+									: data.selectedEventId) === event.id}
+							>
+								{event.title} - {new Date(event.eventDate).toLocaleString()}
+							</option>
 						{/each}
 					</select>
 				{/snippet}

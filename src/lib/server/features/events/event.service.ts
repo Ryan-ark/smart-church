@@ -6,7 +6,7 @@ import {
 	ValidationError
 } from '$server/shared/errors/app-error';
 
-import { createEventSchema } from './event.schema';
+import { createEventSchema, updateEventSchema } from './event.schema';
 import { eventRepository } from './event.repository';
 
 export const eventService = {
@@ -76,5 +76,41 @@ export const eventService = {
 			throw new NotFoundError('Event not found.', { eventId });
 		}
 		return event;
+	},
+
+	async updateEvent(actor: AuthActor, input: unknown) {
+		const canManage = await accessControlService.userHasPermission(
+			actor.userId,
+			actor.role,
+			'manage_attendance'
+		);
+
+		if (!canManage) {
+			throw new AuthorizationError();
+		}
+
+		const parsed = updateEventSchema.safeParse(input);
+
+		if (!parsed.success) {
+			throw new ValidationError('Event data is invalid.', {
+				fieldErrors: parsed.error.flatten().fieldErrors
+			});
+		}
+
+		const existing = await eventRepository.findById(parsed.data.eventId);
+		if (!existing) {
+			throw new NotFoundError('Event not found.', {
+				eventId: parsed.data.eventId
+			});
+		}
+
+		return eventRepository.update(parsed.data.eventId, {
+			title: parsed.data.title,
+			description: parsed.data.description,
+			eventType: parsed.data.eventType,
+			eventDate: parsed.data.eventDate,
+			location: parsed.data.location,
+			attendanceMode: parsed.data.attendanceMode
+		});
 	}
 };

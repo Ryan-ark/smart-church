@@ -3,9 +3,9 @@
 
 	import Button from '$ui/components/button.svelte';
 	import EmptyState from '$ui/components/empty-state.svelte';
+	import FormField from '$ui/components/form-field.svelte';
 	import Input from '$ui/components/input.svelte';
 	import Textarea from '$ui/components/textarea.svelte';
-	import FormField from '$ui/components/form-field.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -50,9 +50,26 @@
 			</p>
 
 			{#if data.canScanQr}
-				<div class="mt-6">
+				<div class="mt-6 space-y-3">
 					<a href="/scanner">
 						<Button block>Open scanner</Button>
+					</a>
+					<a href="/attendance/logs">
+						<Button block variant="ghost">View full logs</Button>
+					</a>
+					{#if data.canManageAttendance}
+						<a href="/attendance/manual">
+							<Button block variant="secondary">Add manual attendance</Button>
+						</a>
+					{/if}
+				</div>
+			{:else if data.canManageAttendance}
+				<div class="mt-6 space-y-3">
+					<a href="/attendance/logs">
+						<Button block>View full logs</Button>
+					</a>
+					<a href="/attendance/manual">
+						<Button block variant="secondary">Add manual attendance</Button>
 					</a>
 				</div>
 			{/if}
@@ -77,10 +94,22 @@
 						<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
 							<p class="text-sm font-semibold text-ink">{event.title}</p>
 							<p class="mt-1 text-sm text-muted">{event.eventType}</p>
-							<p class="mt-2 text-sm text-muted">{formatDate(event.eventDate)}</p>
+							<p class="mt-2 text-sm text-muted">
+								{formatDate(event.eventDate)}
+							</p>
 							{#if event.location}
 								<p class="mt-1 text-sm text-muted">{event.location}</p>
 							{/if}
+							<div class="mt-4 flex flex-wrap gap-3">
+								<a href={`/attendance/events/${event.id}`}>
+									<Button variant="ghost">View event</Button>
+								</a>
+								{#if data.canManageAttendance}
+									<a href={`/attendance/events/${event.id}/edit`}>
+										<Button variant="secondary">Edit</Button>
+									</a>
+								{/if}
+							</div>
 						</div>
 					{/each}
 				{/if}
@@ -98,7 +127,9 @@
 
 				<form class="mt-6 space-y-5" method="POST" action="?/createEvent">
 					{#if form?.intent === 'create-event' && form?.message}
-						<div class="rounded-3xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+						<div
+							class="rounded-3xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+						>
 							{form.message}
 						</div>
 					{/if}
@@ -122,7 +153,11 @@
 					/>
 
 					<div class="grid gap-4 sm:grid-cols-2">
-						<FormField label="Event type" forId="eventType" error={getError('eventType')}>
+						<FormField
+							label="Event type"
+							forId="eventType"
+							error={getError('eventType')}
+						>
 							{#snippet children()}
 								<select
 									id="eventType"
@@ -210,15 +245,21 @@
 								<h3 class="font-display text-2xl font-semibold text-ink">
 									{record.memberName}
 								</h3>
-								<p class="mt-1 text-sm text-muted">{record.eventTitle}</p>
+								<p class="mt-1 text-sm text-muted">
+									{record.eventTitle} - {record.source.replace('_', ' ')}
+								</p>
 							</div>
 
-							<span class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong">
+							<span
+								class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong"
+							>
 								{record.status}
 							</span>
 						</div>
 
-						<p class="mt-4 text-sm text-muted">{formatDate(record.scannedAt)}</p>
+						<p class="mt-4 text-sm text-muted">
+							{formatDate(record.scannedAt)}
+						</p>
 					</div>
 				{/each}
 			</div>
