@@ -8,7 +8,7 @@ import {
 } from '$server/auth/auth.schema';
 import { auth } from '$server/auth/auth';
 import { requirePermission } from '$server/auth/guards';
-import { appRoles } from '$server/auth/permissions';
+import { appRoles, normalizeRole } from '$server/auth/permissions';
 
 export const load: PageServerLoad = async (event) => {
 	requirePermission(event, 'manage-users');
@@ -24,7 +24,10 @@ export const load: PageServerLoad = async (event) => {
 
 	return {
 		roles: appRoles,
-		users: result.users
+		users: result.users.map((user) => ({
+			...user,
+			role: normalizeRole(user.role)
+		}))
 	};
 };
 
@@ -37,7 +40,7 @@ export const actions: Actions = {
 			name: String(formData.get('name') ?? ''),
 			email: String(formData.get('email') ?? ''),
 			password: String(formData.get('password') ?? ''),
-			role: String(formData.get('role') ?? 'member')
+			role: String(formData.get('role') ?? 'viewer')
 		};
 
 		const parsed = createUserSchema.safeParse(values);
@@ -77,7 +80,7 @@ export const actions: Actions = {
 		const formData = await event.request.formData();
 		const values = {
 			userId: String(formData.get('userId') ?? ''),
-			role: String(formData.get('role') ?? 'member')
+			role: String(formData.get('role') ?? 'viewer')
 		};
 
 		const parsed = updateUserRoleSchema.safeParse(values);

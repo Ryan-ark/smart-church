@@ -21,7 +21,7 @@ export const createUserSchema = z.object({
 		.string()
 		.min(12, 'Password must be at least 12 characters long.')
 		.max(128, 'Password must be 128 characters or fewer.'),
-	role: z.enum(appRoles).default('member')
+	role: z.enum(appRoles).default('viewer')
 });
 
 export const updateUserRoleSchema = z.object({

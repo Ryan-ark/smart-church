@@ -1,0 +1,857 @@
+SMART CHURCH APP IMPLEMENTATION PLAN
+
+Date: 2026-03-19
+Project root: c:\Users\LEGION\Documents\React\smart-church
+Scope of this document: review and implementation planning only. No product code changes are proposed here.
+
+1. Executive Summary
+
+The current repository is not yet a smart church application. It is a SvelteKit starter named "Project Pulse" built around:
+- authentication and simple role flags
+- a generic projects/tasks CRUD domain
+- direct chat
+- private live rooms
+- WebRTC/media support primitives
+
+That is useful because the codebase already has:
+- a modular server architecture
+- PostgreSQL + Drizzle migrations
+- Better Auth session handling
+- reusable form/UI primitives
+- route-level access control patterns
+- realtime/live infrastructure that can be repurposed
+
+The main issue is not missing engineering quality. The issue is domain mismatch.
+
+To turn this into a smart church app, the project should be treated as a structured domain transition:
+- keep the platform foundation
+- replace the starter business domain
+- introduce church-specific data models and workflows
+- upgrade the permission model from coarse roles to granular permissions
+- redesign navigation and screens for mobile-first church operations
+- decide early whether livestream remains custom/WebRTC-assisted or becomes external embed-first
+
+Recommendation:
+Start with a web-first church admin build on the existing SvelteKit foundation, while designing all routes and UI shells so they can later run under Capacitor. Do not start with full mobile packaging or advanced livestream production controls until the core church domain, attendance flow, and permissions are stable.
+
+
+2. Review of Current Project
+
+2.1 What exists today
+
+Branding and positioning:
+- App config is still "Project Pulse"
+- README and landing page describe a CRUD starter
+- login and dashboard copy are project/task oriented
+
+Server architecture:
+- Feature-first modular monolith under src/lib/server/features
+- Repositories, services, queries, schema, and type files are already separated well
+- Thin SvelteKit routes call services, which is the right direction
+
+Authentication and authorization:
+- Better Auth is integrated
+- Session user is loaded in hooks.server.ts
+- Current roles are: admin, manager, member
+- Permission checks are hardcoded helper functions for project CRUD
+
+Database:
+- Existing schema covers auth, projects, tasks, chat, live rooms, and media calls
+- Migrations are committed
+- Seed script bootstraps an admin and sample project/task data
+
+Frontend:
+- Tailwind-based custom component set exists
+- Current UI is web-oriented with a top navigation bar
+- No bottom navigation
+- No shadcn-svelte installation or generated components are present
+
+Realtime/media:
+- Ably token endpoint exists
+- Live room and media call infrastructure already exists
+- This may help for realtime attendance notifications or live presence, but it is not yet aligned to church workflows
+
+2.2 Reusable parts
+
+These parts are worth preserving and adapting:
+- Better Auth integration
+- hooks.server.ts session loading pattern
+- feature-first server module structure
+- Drizzle setup and migration workflow
+- shared error handling and validation patterns
+- Ably integration
+- some live/media backend concepts, if livestream remains interactive
+
+2.3 Parts that should be replaced or retired
+
+These are starter-domain pieces and should not be kept as first-class product features:
+- projects feature
+- tasks feature
+- project-based dashboard statistics
+- project/task copy across public pages
+- manager/member role semantics as the main permission model
+
+These may be retired entirely or moved to a later phase only if they serve real church needs:
+- direct 1:1 chat
+- private live room approval flow
+- direct WebRTC calling
+
+2.4 Major gaps versus the smart church brief
+
+Missing core domain features:
+- member profiles
+- ministry/group structure
+- attendance records
+- church events/services
+- QR generation and QR scan attendance workflow
+- role management UI
+- granular permissions model
+- settings for church branding and operational rules
+
+Missing mobile/product requirements:
+- mobile-first route patterns
+- bottom navigation
+- camera-first scan flow
+- Capacitor integration
+- native permission handling for camera
+
+Missing UI/design requirements:
+- church-specific visual system
+- calm and respectful information architecture
+- responsive navigation split: bottom nav on mobile, sidebar on web
+- data tables for admin views and simplified action-first mobile screens
+
+
+3. Strategic Product Recommendation
+
+3.1 Build order
+
+Implement the application in this order:
+1. Reframe the existing app shell and domain model
+2. Build members + attendance + permissions
+3. Add QR generation and QR scanning workflow
+4. Rework livestream into a church event streaming module
+5. Add mobile packaging with Capacitor after web UX and browser camera flow are stable
+
+Reasoning:
+- attendance and member records are the core church value
+- granular permissions affect routing, UI visibility, and backend authorization everywhere
+- QR scanning depends on members and attendance existing first
+- mobile packaging is easier after browser-based flows and layouts are proven
+- livestream can be simplified initially by embedding an external stream provider
+
+3.2 Livestream architecture recommendation
+
+Use a staged approach:
+
+Phase 1 livestream:
+- admin creates a live event/session
+- admin stores stream source information
+- users view embedded YouTube, Facebook, or custom player URL
+- app shows "Live Now" state and archive links
+
+Phase 2 livestream:
+- keep current live room primitives only if there is a clear need for in-app interactive broadcasting or internal production workflows
+
+This is the pragmatic choice because church livestreaming usually succeeds faster with external broadcasting tools than with a custom in-app broadcasting pipeline.
+
+3.3 Mobile strategy recommendation
+
+Do not start by making Capacitor the primary delivery target.
+
+Instead:
+- build responsive SvelteKit routes first
+- make QR scanner work in the browser with secure camera access
+- verify touch targets, offline assumptions, and route transitions
+- add Capacitor once the attendance flow is stable
+
+This avoids debugging product logic and native wrappers at the same time.
+
+
+4. Recommended Target Architecture
+
+4.1 Core domain modules
+
+Replace the starter domain with these feature modules under src/lib/server/features:
+- members
+- attendance
+- events
+- roles
+- permissions
+- qr
+- livestream
+- dashboard
+- settings
+
+Optional later modules:
+- ministries
+- announcements
+- messaging
+- reports
+- audit
+
+4.2 Suggested route structure
+
+Public/auth:
+- /
+- /login
+- /forgot-password
+
+Authenticated shared:
+- /dashboard
+- /profile
+- /settings
+
+Members:
+- /members
+- /members/create
+- /members/[memberId]
+- /members/[memberId]/edit
+
+Attendance:
+- /attendance
+- /attendance/logs
+- /attendance/events/[eventId]
+
+QR:
+- /scanner
+- /members/[memberId]/qr
+
+Livestream:
+- /live
+- /live/[sessionId]
+- /live/manage
+
+Roles and permissions:
+- /roles
+- /roles/create
+- /roles/[roleId]
+- /roles/[roleId]/edit
+
+Administrative:
+- /users
+- /users/[userId]
+
+4.3 Navigation model
+
+Mobile bottom navigation:
+- Home
+- Attendance
+- Members
+- Live
+- Profile
+
+Web sidebar:
+- Dashboard
+- Members
+- Attendance
+- QR Scanner
+- Live Stream
+- Roles & Permissions
+- Settings
+
+Implementation note:
+Navigation must be permission-aware. Do not only hide links in the UI. Route guards and service authorization must match.
+
+
+5. Recommended Data Model
+
+5.1 Keep existing auth tables
+
+Retain:
+- users
+- sessions
+- accounts
+- verifications
+
+But extend user usage semantics:
+- users should represent application accounts
+- church members should be a separate domain table, not only auth users
+
+Reason:
+Not every church member will necessarily have login access.
+
+5.2 New domain tables
+
+members
+- id
+- member_code or member_number
+- first_name
+- middle_name
+- last_name
+- suffix
+- full_name_display
+- birth_date
+- age_snapshot or computed age strategy
+- gender
+- phone
+- email
+- address
+- baptism_date optional
+- membership_status
+- ministry_id nullable
+- qr_token or qr_payload
+- notes
+- photo_url optional
+- created_at
+- updated_at
+
+ministries
+- id
+- name
+- description
+- is_active
+- created_at
+- updated_at
+
+events
+- id
+- title
+- description
+- event_type
+- event_date
+- start_time
+- end_time
+- attendance_mode
+- qr_window_start
+- qr_window_end
+- location
+- created_by_user_id
+- created_at
+- updated_at
+
+attendance_records
+- id
+- member_id
+- event_id
+- attendance_source
+- scanned_by_user_id nullable
+- scanned_at
+- status
+- notes
+- created_at
+
+roles
+- id
+- name
+- description
+- is_system_role
+- created_at
+- updated_at
+
+permissions
+- id
+- key
+- description
+- category
+
+role_permissions
+- role_id
+- permission_id
+
+user_roles
+- user_id
+- role_id
+
+live_stream_sessions
+- id
+- title
+- description
+- status
+- provider_type
+- embed_url
+- stream_url optional
+- thumbnail_url optional
+- started_at
+- ended_at
+- created_by_user_id
+- created_at
+- updated_at
+
+church_settings
+- id
+- church_name
+- logo_url
+- primary_color
+- secondary_color
+- timezone
+- attendance_qr_expiry_policy
+- default_event_type
+- updated_at
+
+audit_logs optional but recommended
+- id
+- actor_user_id
+- action
+- entity_type
+- entity_id
+- metadata_json
+- created_at
+
+5.3 Existing tables to retire
+
+Likely remove after transition:
+- projects
+- tasks
+
+Potentially retain temporarily if repurposed:
+- live tables, but rename or replace if semantics do not fit church livestream sessions
+
+Likely remove unless there is product value:
+- chat tables
+- media call tables
+
+
+6. Authorization Model Recommendation
+
+6.1 Current state
+
+Current authorization is role-name-based and coarse:
+- admin
+- manager
+- member
+
+This is insufficient for the church brief because permissions must be dynamic and granular.
+
+6.2 Target model
+
+Use:
+- roles table
+- permissions table
+- role_permissions junction table
+- user_roles junction table
+
+Permission keys should include at minimum:
+- view_dashboard
+- view_members
+- create_members
+- edit_members
+- delete_members
+- view_member_qr
+- generate_qr
+- scan_qr
+- view_attendance
+- manage_attendance
+- view_livestream
+- manage_livestream
+- view_roles
+- manage_roles
+- manage_settings
+- manage_users
+
+6.3 Enforcement rules
+
+Apply authorization at three layers:
+- route load/actions
+- service methods
+- UI visibility and disabled states
+
+Do not rely on front-end hiding alone.
+
+6.4 Seeded system roles
+
+Create initial system roles:
+- Admin
+- Scanner
+- Viewer
+- Staff
+
+Example defaults:
+- Admin: all permissions
+- Scanner: scan_qr, view_attendance, view_members
+- Viewer: view_livestream
+- Staff: view_members, view_attendance, manage_attendance, view_livestream
+
+
+7. UX and UI Implementation Guidance
+
+7.1 Current UI assessment
+
+The current UI is polished for a starter app but does not match the brief:
+- top navigation only
+- no mobile-first app shell
+- no scanner-first workflow
+- color tokens do not match the church palette
+- custom components exist, but not shadcn-svelte
+
+7.2 Design system recommendation
+
+Adopt the brief's palette through design tokens:
+- Primary: #1E3A8A
+- Secondary: #D4AF37
+- Background: #F9FAFB
+- Surface: #FFFFFF
+- Text primary: #111827
+- Text secondary: #6B7280
+- Success: #16A34A
+- Warning: #F59E0B
+- Error: #DC2626
+
+Recommendation on shadcn-svelte:
+- add shadcn-svelte only if you want its component scaffolding and accessibility patterns
+- do not mix it haphazardly with the current custom primitives
+- choose one of these paths:
+
+Path A:
+- keep current component architecture
+- refactor tokens and styling
+- add only missing accessible primitives manually
+
+Path B:
+- adopt shadcn-svelte as the standard UI layer
+- migrate current buttons/forms/dialogs/tables progressively
+
+Recommended path:
+Path B if the team specifically wants shadcn-svelte long-term. Path A if speed and minimal churn are more important.
+
+7.3 App shell recommendation
+
+Create a role-aware shell with:
+- desktop sidebar
+- mobile bottom navigation
+- top app bar for context, search, and current user
+- route-aware page titles
+
+7.4 Screen-specific UX guidance
+
+Dashboard:
+- concise stats
+- quick actions above the fold
+- mobile cards, desktop metrics grid
+
+Members:
+- table on desktop
+- card list on mobile
+- strong search/filter behavior
+
+Attendance:
+- default to "today"
+- event/date filters
+- visible success feedback after scan
+
+Scanner:
+- open camera immediately where permissions allow
+- large scan frame
+- audible/visual confirmation
+- duplicate-scan handling
+
+Live:
+- simple viewer-first page
+- clear "Live Now" badge
+- fallback if stream offline
+
+
+8. Feature-by-Feature Implementation Plan
+
+8.1 Phase 0: Product Reframing and Technical Cleanup
+
+Goal:
+Prepare the codebase so church-specific work can proceed without starter-domain confusion.
+
+Tasks:
+- rename app branding from Project Pulse to Smart Church
+- update appConfig, page copy, README, seed naming, and login/dashboard language
+- decide whether projects/tasks remain during transition or are removed immediately
+- document the target product modules and deprecation list
+- add a migration strategy note for old starter tables
+
+Deliverables:
+- updated naming and product framing
+- architecture note for kept vs retired modules
+
+8.2 Phase 1: Church Domain Foundation
+
+Goal:
+Introduce the church-specific schema and services.
+
+Tasks:
+- create Drizzle schemas for members, ministries, events, attendance_records, roles, permissions, role_permissions, user_roles, live_stream_sessions, church_settings
+- add migrations
+- create feature modules with schema, repository, queries, service, and types files
+- build seed data for roles, permissions, one admin account, sample ministries, sample members, sample events
+- define canonical enums and statuses
+
+Deliverables:
+- stable database model
+- seedable local development dataset
+
+8.3 Phase 2: Granular Authorization
+
+Goal:
+Replace coarse project CRUD roles with a reusable permission engine.
+
+Tasks:
+- redesign src/lib/server/auth/permissions.ts around permission keys
+- add helper functions to resolve effective user permissions
+- load resolved permissions in +layout.server.ts
+- enforce authorization in all church feature services
+- create UI helpers for hide/disable states
+
+Deliverables:
+- dynamic role-permission system
+- system roles with editable mappings
+
+8.4 Phase 3: App Shell and Navigation Redesign
+
+Goal:
+Make the application feel like a mobile-first church app.
+
+Tasks:
+- replace top-nav-only shell with responsive shell
+- add mobile bottom navigation
+- add desktop sidebar
+- rebuild dashboard route and default landing behavior
+- add church-specific dashboard summaries and quick actions
+- introduce visual tokens aligned to the brief
+
+Deliverables:
+- responsive shell
+- church-branded dashboard
+- permission-aware navigation
+
+8.5 Phase 4: Member Management
+
+Goal:
+Ship the first complete church admin domain module.
+
+Tasks:
+- build members list page
+- build member detail page
+- build create/edit member flows
+- add search, filters, and ministry assignment
+- add QR code display section on member detail
+- add validation, duplicate prevention, and clean empty states
+
+Deliverables:
+- usable member directory
+- member CRUD with role-based access
+
+8.6 Phase 5: Attendance and Event Management
+
+Goal:
+Create the attendance backbone before building scanner automation.
+
+Tasks:
+- build attendance dashboard
+- build events/service creation and editing
+- connect attendance_records to members and events
+- support manual attendance entry for fallback
+- add daily logs and event-based reports
+- define duplicate attendance rules
+
+Deliverables:
+- attendance views
+- event/session model for attendance collection
+- manual attendance fallback
+
+8.7 Phase 6: QR Generation and Scanning
+
+Goal:
+Deliver the fast attendance workflow described in the brief.
+
+Tasks:
+- choose QR payload strategy
+- generate a unique QR for each member
+- add printable/shareable QR output
+- build scanner route with camera access
+- decode QR and resolve member
+- record attendance instantly against the active event
+- show confirmation, duplicate-scan warnings, and error states
+- add scanner role restrictions
+
+Technical recommendation:
+- use signed or opaque QR payloads, not raw mutable member data
+- include server validation so forged or outdated QR codes are rejected
+
+Important product decisions:
+- define whether scanning is tied to a selected event or auto-uses today's active event
+- define whether one member can scan into multiple services per day
+- define late/duplicate behavior
+
+Deliverables:
+- member QR generation
+- working scanner flow
+- robust attendance recording rules
+
+8.8 Phase 7: Livestream Module
+
+Goal:
+Provide church event viewing and stream management.
+
+Tasks:
+- redesign live domain around church stream sessions, not private rooms
+- build public/internal live page with active state
+- let admins create and manage stream sessions
+- support provider modes: embed URL first, custom source optional later
+- add archive session list if needed
+- reuse realtime only if it adds tangible value, such as live status updates
+
+Deliverables:
+- livestream management
+- viewer-friendly live page
+
+8.9 Phase 8: Roles and Permissions UI
+
+Goal:
+Make permissions administratively manageable.
+
+Tasks:
+- build roles list page
+- build create/edit role forms
+- build permission matrix UI
+- support assign/remove roles for users
+- protect system roles from accidental destructive edits if desired
+
+Deliverables:
+- admin-controlled dynamic permissions
+
+8.10 Phase 9: Settings, Polish, and Reporting
+
+Goal:
+Prepare the application for real church operations.
+
+Tasks:
+- church settings page
+- branding controls
+- timezone and attendance policy settings
+- CSV export for members and attendance
+- basic reporting views
+- audit logging for member and attendance changes
+- better empty states and loading states
+
+Deliverables:
+- operational readiness improvements
+
+8.11 Phase 10: Mobile Packaging with Capacitor
+
+Goal:
+Wrap the stable responsive app into mobile distributions.
+
+Tasks:
+- add Capacitor config and platform projects
+- verify camera permissions and scanner flow on device
+- handle mobile auth/session persistence
+- test navigation, safe areas, and bottom nav
+- tune performance and keyboard behavior
+
+Deliverables:
+- installable mobile app shells
+- validated mobile attendance workflow
+
+
+9. Migration Strategy
+
+9.1 Recommended migration approach
+
+Use additive migration first:
+- add new church tables
+- migrate auth and permissions logic
+- replace routes and UI
+- then remove obsolete starter tables after church flows are stable
+
+This is safer than deleting projects/tasks/chat/live/media immediately.
+
+9.2 Suggested order of removal
+
+Retire in this order:
+1. projects/tasks routes and UI
+2. project/task permissions helpers
+3. seed logic for starter domain
+4. database tables only after no code depends on them
+
+9.3 Data migration note
+
+Because this appears to still be a starter app and not a production church system, there is likely no valuable production project/task data to preserve. If that is true, cleanup can be more aggressive after the new domain is live.
+
+
+10. Testing and Quality Plan
+
+10.1 Backend tests
+
+Add unit/integration tests for:
+- permission resolution
+- role assignment
+- member schema validation
+- event creation validation
+- attendance recording rules
+- duplicate scan handling
+- QR token verification
+
+10.2 Frontend tests
+
+Add route-level and UI tests for:
+- role-based nav visibility
+- member form validation
+- attendance filters
+- scanner success/error states
+- livestream status display
+
+10.3 Manual acceptance testing
+
+Critical flows:
+- admin creates member
+- system generates QR
+- scanner account signs in
+- scanner records attendance
+- attendance appears in logs
+- viewer can watch live stream
+- viewer cannot see scanner/admin pages
+- admin can create/edit a custom role and assign it
+
+
+11. Risks and Decisions Needed Early
+
+11.1 High-impact product decisions
+
+These should be decided before implementation starts:
+- Will church members have login accounts, or only staff/admin users?
+- Is attendance tied to services/events, or just daily presence?
+- Should livestream be public, authenticated, or mixed?
+- Is the scanner intended for staff only, or self-service member check-in?
+- Will QR codes be static per member or rotated/regenerated periodically?
+- Do you need offline scanning support on mobile?
+
+11.2 Technical risks
+
+Permission model complexity:
+- retrofitting dynamic permissions after features are built will create rework
+
+Camera/scanner UX:
+- browser/device permission behavior can vary significantly
+
+Livestream scope creep:
+- custom broadcasting workflows can consume a lot of time with low business value
+
+Hybrid UI inconsistency:
+- mixing current custom components and shadcn-svelte without a clear standard will slow development
+
+
+12. Recommended First Build Sequence
+
+If implementation begins next, use this sequence:
+
+1. Rebrand the app and remove starter-domain messaging
+2. Add new schema for members, attendance, events, roles, permissions, and settings
+3. Replace coarse roles with granular permission resolution
+4. Build the responsive shell with mobile bottom nav and desktop sidebar
+5. Build dashboard + members module
+6. Build attendance + events module
+7. Build QR generation + scanner workflow
+8. Build livestream management and viewing
+9. Build roles and permissions admin UI
+10. Package for mobile with Capacitor
+
+
+13. Final Recommendation
+
+This project is a good technical base for a smart church app, but it should be treated as a domain transition, not a minor feature extension.
+
+The strongest implementation path is:
+- preserve auth, database, and modular service architecture
+- replace the starter project/task domain early
+- implement granular permissions before church modules spread
+- deliver members and attendance first
+- keep livestream simple initially
+- postpone Capacitor until browser-based church workflows are stable
+
+If executed in that order, the team can turn this starter into a coherent smart church platform without fighting the codebase.

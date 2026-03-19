@@ -1,0 +1,621 @@
+SMART CHURCH APP REMAINING IMPLEMENTATION PLAN
+
+Date: 2026-03-19
+Project root: c:\Users\LEGION\Documents\React\smart-church
+Purpose: capture all remaining work after the currently implemented foundation, members, attendance, scanner, QR, roles view, and livestream session slices.
+
+
+1. Current Implemented State
+
+The following are already implemented at a meaningful foundation level:
+- church branding and app shell transition
+- church-specific database schema additions
+- default church roles and permission seeding
+- permission resolution in the authenticated layout
+- church dashboard summary
+- members list and member creation
+- attendance page with recent logs
+- event creation from attendance
+- QR member page generation
+- scanner page with camera/manual QR submission
+- duplicate attendance protection per event/member
+- roles and permissions read-only page
+- livestream session creation and status switching
+
+This plan only covers what is still not done.
+
+
+2. Remaining Major Workstreams
+
+The remaining unfinished work falls into seven major tracks:
+- editable role and permission management
+- full event and attendance operations
+- deeper member management
+- livestream completion and transition cleanup
+- mobile and Capacitor delivery
+- reporting, settings, and auditability
+- legacy feature retirement and cleanup
+
+
+3. Priority Order
+
+Recommended order for the remaining work:
+
+1. Editable roles and permission management
+2. Full event and attendance operations
+3. Deeper member management
+4. Settings and reporting
+5. Livestream completion and legacy live cleanup
+6. Mobile/Capacitor packaging and device validation
+7. Final legacy module removal and production hardening
+
+Reasoning:
+- permissions still need admin editing, and that affects every protected route
+- attendance and events need to become operationally complete before mobile packaging
+- member editing/detail workflows are necessary before production use
+- livestream should be finalized after permissions and event/admin flows stabilize
+- native packaging should come after browser UX and operational policies are proven
+
+
+4. Editable Role And Permission Management
+
+4.1 Goal
+
+Move the access-control module from seeded/read-only to fully admin-managed.
+
+4.2 What is missing
+
+Currently implemented:
+- seeded roles
+- seeded permissions
+- read-only roles page
+- fallback permission resolution
+
+Not yet implemented:
+- create custom role
+- edit existing role
+- assign or remove permissions from a role
+- assign or remove church roles from users through church tables
+- protect system roles against accidental destructive changes
+- sync Better Auth user role field with church role strategy, or formally separate them
+
+4.3 Recommended implementation
+
+Backend:
+- add role create/update schemas
+- add repository methods for role CRUD
+- add service methods for:
+  - create role
+  - update role metadata
+  - replace role permissions
+  - list users with church role assignments
+  - assign church role to user
+  - remove church role from user
+- define validation rules:
+  - slug uniqueness
+  - at least one permission for non-viewer operational roles if policy requires it
+  - system roles not deletable unless explicitly allowed
+
+Routes:
+- /roles/create
+- /roles/[roleId]
+- /roles/[roleId]/edit
+- optional /roles/[roleId]/users
+
+UI:
+- role list with edit actions
+- create/edit form
+- permission matrix grouped by category
+- user role assignment panel
+
+Important architectural decision:
+- decide whether the Better Auth built-in role field remains:
+  - only as bootstrap/admin compatibility metadata, or
+  - as the authoritative source for user role
+
+Recommended direction:
+- church_user_roles should become the application authority
+- Better Auth role should remain as a compatibility/bootstrap field for auth plugin support
+- permission checks in app features should continue to depend on resolved church permissions, not raw auth role strings
+
+4.4 Deliverables
+
+- full CRUD for church roles
+- permission assignment UI
+- user-role assignment UI
+- documented system-role protections
+
+
+5. Full Event And Attendance Operations
+
+5.1 Goal
+
+Turn the current attendance slice into a production-ready church attendance workflow.
+
+5.2 What is missing
+
+Currently implemented:
+- create event from attendance page
+- list recent attendance
+- record QR attendance
+- duplicate prevention per member/event
+
+Not yet implemented:
+- event detail page
+- event edit page
+- event delete/archive
+- manual attendance entry UI
+- attendance filtering by event/date/status
+- attendance history page
+- event-specific attendance roster
+- mark late/absent statuses
+- attendance correction workflow
+- scanner-friendly “active event” selection flow
+- attendance analytics and export
+
+5.3 Recommended routes
+
+- /attendance
+- /attendance/logs
+- /attendance/events/[eventId]
+- /attendance/events/[eventId]/edit
+- /attendance/manual
+
+5.4 Recommended implementation details
+
+Event details:
+- show title, date, type, location, attendance mode
+- show total attendance count
+- show member attendance rows
+- provide quick actions for scanner use
+
+Manual attendance:
+- searchable member picker
+- event selector
+- present/late status
+- duplicate prevention aligned with QR logic
+- audit trail note indicating manual entry
+
+Attendance history:
+- filter by:
+  - event
+  - date range
+  - member name/code
+  - attendance status
+  - source
+
+Attendance correction:
+- allow authorized staff/admin to:
+  - remove mistaken records
+  - change status
+  - add notes
+- capture actor and timestamp in audit logs
+
+Active event workflow:
+- add “active event” concept for scanner convenience
+- support one-tap scanner launch using current active event
+- if no active event exists, force explicit selection
+
+5.5 Deliverables
+
+- editable events
+- manual attendance entry
+- attendance logs and filtering
+- event-centric attendance management
+- correction and reconciliation flow
+
+
+6. Deeper Member Management
+
+6.1 Goal
+
+Move from member list/create into a full member lifecycle.
+
+6.2 What is missing
+
+Currently implemented:
+- member list
+- member creation
+- member QR page
+
+Not yet implemented:
+- member detail page
+- member edit page
+- member delete/archive/deactivate
+- richer profile fields management
+- profile photo upload
+- printable QR card layout
+- ministry management UI
+- member import/export
+- attendance history per member
+
+6.3 Recommended routes
+
+- /members/[memberId]
+- /members/[memberId]/edit
+- /members/[memberId]/attendance
+- /ministries
+
+6.4 Recommended implementation details
+
+Member detail page:
+- core profile information
+- ministry assignment
+- status
+- QR preview link
+- recent attendance
+- audit info if available
+
+Member edit:
+- reuse create schema with update schema additions
+- support selective updates
+- handle empty/nullable fields cleanly
+
+Soft deletion strategy:
+- avoid hard deletion for real church data
+- prefer membership_status or archived flag
+- hide archived/inactive members by default with filter option
+
+Ministry UI:
+- list ministries
+- create/edit/activate/deactivate ministry
+- allow filtering members by ministry
+
+Import/export:
+- CSV import for member onboarding
+- CSV export for member directory and attendance
+
+6.5 Deliverables
+
+- full member profile flow
+- ministry administration
+- import/export foundation
+
+
+7. Settings, Reporting, And Auditability
+
+7.1 Goal
+
+Give admins operational controls and visibility needed for a real deployment.
+
+7.2 What is missing
+
+Currently implemented:
+- church_settings table
+- seeded initial settings
+
+Not yet implemented:
+- settings UI
+- branding edits
+- timezone edits
+- attendance policy edits
+- reporting dashboards
+- CSV export
+- audit log storage and viewing
+
+7.3 Recommended settings areas
+
+Church profile:
+- church name
+- logo
+- primary/secondary colors
+- timezone
+
+Attendance policy:
+- QR token policy
+- duplicate handling policy
+- default attendance mode
+- active-event defaults
+
+Livestream settings:
+- default provider
+- embed expectations/instructions
+
+User and access policy:
+- whether custom roles can delete
+- which roles can assign roles
+
+7.4 Reporting recommendations
+
+Start with simple operational reports:
+- attendance by event
+- attendance by date range
+- attendance by ministry
+- most active ministries
+- livestream session count and status
+- member status breakdown
+
+7.5 Audit logs
+
+Recommended actions to log:
+- member create/update/archive
+- event create/update/delete
+- attendance record create/update/delete
+- role create/update/permission change
+- user role assignment changes
+- settings changes
+
+Recommended storage:
+- add audit_logs table
+- log actor, action, entity type/id, metadata JSON, created timestamp
+
+7.6 Deliverables
+
+- settings page
+- baseline reporting
+- audit log persistence and review page
+
+
+8. Livestream Completion And Transition Cleanup
+
+8.1 Goal
+
+Finish the migration from legacy live-room workflow to church livestream sessions.
+
+8.2 What is missing
+
+Currently implemented:
+- livestream sessions table and service
+- create session
+- set status draft/live/ended
+- active embed display on /live
+
+Not yet implemented:
+- dedicated livestream detail page
+- session edit form
+- archive/history view polish
+- event-to-livestream linkage if needed
+- old live-room route removal or redirection
+- old private room backend cleanup
+
+8.3 Recommended decisions
+
+Decide whether to keep old live-room functionality:
+- if no church use case exists, remove it
+- if internal ministry broadcasting needs it, isolate it as a separate internal tool
+
+Recommended default:
+- remove old live-room/private viewer approval flow from primary app navigation
+- keep only livestream session model for church broadcasts
+
+8.4 Recommended implementation
+
+Routes:
+- /live
+- /live/[sessionId]
+- /live/[sessionId]/edit
+
+Features:
+- edit session metadata
+- archive ended streams
+- mark featured session
+- optional link from event to livestream session
+
+Cleanup:
+- deprecate:
+  - src/lib/server/features/live
+  - src/routes/live/[roomId]
+  - related live-room APIs
+- do this only after no route depends on them
+
+8.5 Deliverables
+
+- complete livestream session flow
+- legacy live-room path retirement plan executed
+
+
+9. Mobile And Capacitor Delivery
+
+9.1 Goal
+
+Ship a viable mobile app after browser-based workflows are stable.
+
+9.2 What is missing
+
+Currently implemented:
+- responsive shell beginnings
+- mobile bottom navigation
+- browser scanner page
+
+Not yet implemented:
+- Capacitor installation/config
+- Android/iOS project generation
+- native camera permission handling
+- safe area handling
+- mobile auth persistence validation
+- device-specific scanner QA
+- performance tuning for low-end devices
+
+9.3 Recommended implementation sequence
+
+1. Audit current browser flows on mobile viewport
+2. Fix layout issues before wrapping
+3. Add Capacitor
+4. Test sign-in/session persistence
+5. Test scanner camera permissions on real devices
+6. Tune interaction issues:
+   - keyboard overlap
+   - bottom nav safe area
+   - viewport resizing
+   - background/foreground resume
+
+9.4 Recommended Capacitor tasks
+
+- install Capacitor packages
+- initialize capacitor.config
+- add Android first
+- optionally add iOS later if Apple build tooling is available
+- document build and sync commands
+
+9.5 Mobile QA checklist
+
+- login works after app resume
+- scanner camera opens reliably
+- scanner event selector remains usable
+- QR attendance success/error feedback is visible
+- bottom nav does not overlap controls
+- livestream embed behavior is acceptable on device
+
+9.6 Deliverables
+
+- Capacitor setup
+- device-tested scanner flow
+- mobile packaging documentation
+
+
+10. Legacy Feature Retirement And Cleanup
+
+10.1 Goal
+
+Remove or isolate leftover starter modules once the church flows fully replace them.
+
+10.2 Legacy modules still present
+
+- projects
+- tasks
+- chat
+- media calls
+- old live-room routes/services
+
+10.3 Recommended handling by module
+
+Projects/tasks:
+- remove once church dashboard and church admin workflows are complete
+- update navigation, routes, tests, and seeds accordingly
+
+Chat/media calls:
+- keep only if there is a defined church use case
+- otherwise deprecate and remove
+
+Old live-room system:
+- remove after livestream session flow is complete
+
+10.4 Removal order
+
+1. remove project/task entry points from UI
+2. remove starter-domain tests and copy
+3. remove unused services/routes
+4. remove old tables with migration after confirming no code references remain
+
+10.5 Deliverables
+
+- no starter-domain features in production navigation
+- reduced maintenance burden
+- cleaner church-only architecture
+
+
+11. Production Hardening
+
+11.1 Goal
+
+Make the app safe to deploy for real church operations.
+
+11.2 What is still needed
+
+- stronger validation coverage
+- service-level tests for events and attendance
+- scanner edge-case tests
+- error-state polish
+- loading-state polish
+- authorization regression tests
+- seed idempotency review
+- migration rollback strategy
+- deployment runbook
+
+11.3 Recommended tests to add
+
+Unit/integration:
+- event creation validation
+- event edit validation
+- attendance duplicate conflicts
+- manual attendance rules
+- QR parsing and token resolution
+- role update and permission replacement
+- livestream status transitions
+
+UI/manual:
+- role-based navigation visibility
+- member QR viewing restrictions
+- scanner permission denied flow
+- scanner duplicate-scan message
+- livestream no-active-session fallback
+
+11.4 Deliverables
+
+- stronger test coverage
+- deployment confidence
+
+
+12. Suggested Phase Breakdown
+
+Phase A: Access Completion
+- editable roles
+- permission matrix
+- user-role assignment
+
+Phase B: Attendance Operations
+- event detail/edit
+- manual attendance
+- attendance logs and filters
+- active event UX
+
+Phase C: Member Lifecycle
+- member detail/edit
+- archive/deactivate
+- ministry UI
+- member history
+
+Phase D: Admin Controls
+- settings page
+- reports
+- audit logs
+- exports
+
+Phase E: Livestream Finalization
+- session detail/edit
+- archive cleanup
+- old live-room deprecation
+
+Phase F: Mobile Delivery
+- Capacitor
+- device QA
+- mobile polish
+
+Phase G: Cleanup And Hardening
+- legacy route removal
+- additional tests
+- production deployment prep
+
+
+13. Immediate Next Recommendation
+
+The best next implementation step is:
+
+1. build editable roles and permission management
+2. then complete event detail/manual attendance flows
+
+Reason:
+- permissions are still read-only and that limits administration
+- attendance is the most operationally critical church workflow after permissions
+
+
+14. Final Remaining Scope Summary
+
+Still not implemented:
+- role CRUD and permission editing
+- user church-role assignment UI
+- event detail/edit/delete flows
+- manual attendance entry and correction
+- attendance history and filters
+- member detail/edit/archive flows
+- ministry management UI
+- settings UI
+- reporting and CSV export
+- audit logs
+- complete livestream management flow
+- removal of old live-room/private-room system
+- Capacitor/mobile packaging
+- final starter-feature retirement
+- production hardening test coverage
+
+This document should be used as the execution plan for the remaining project phases.

@@ -1,0 +1,364 @@
+# **Smart Church App — Project Context**
+
+## **1. Overview**
+
+The Smart Church App is a **multi-platform church management system** designed to operate seamlessly across:
+
+* **Web (desktop + tablet)**
+* **Mobile (iOS & Android via Capacitor)**
+
+The system focuses on:
+
+* Church member profiling
+* Attendance monitoring via QR codes
+* Role-based access control (dynamic permissions)
+* Live streaming of Mass and church events
+
+The app is designed to be **clean, calm, accessible, and mobile-first**, while still offering a powerful **admin/dashboard experience on web**.
+
+---
+
+## **2. Tech Stack**
+
+* **Frontend:** SvelteKit + TypeScript
+* **UI System:** `shadcn-svelte` (Tailwind-based component system)
+* **Styling:** Tailwind CSS
+* **Backend:** Drizzle ORM + PostgreSQL
+* **Mobile Runtime:** Capacitor
+* **Icons:** Lucide
+* **Validation:** Zod
+
+---
+
+## **3. Design System (shadcn-svelte)**
+
+The UI is built using **shadcn-svelte**, which provides:
+
+* Accessible components (Dialog, Sheet, Table, Form, Button, Tabs, etc.)
+* Full control over styling (not locked like typical UI libraries)
+* Consistent design tokens across web and mobile
+
+### Core Components Used:
+
+* Button
+* Card
+* Input / Form
+* Table (for members & attendance)
+* Dialog / Modal
+* Sheet (mobile menus)
+* Tabs
+* Badge
+* Dropdown Menu
+* Avatar
+
+---
+
+## **4. Design Philosophy**
+
+### Goals:
+
+* Calm and respectful (church-appropriate tone)
+* Highly readable
+* Mobile-first UX
+* Minimal cognitive load
+* Fast task completion (especially QR scanning)
+
+---
+
+## **5. Color System (Recommended)**
+
+### Primary Palette (Church + Modern Feel)
+
+* **Primary:** Deep Blue — `#1E3A8A`
+* **Secondary:** Soft Gold — `#D4AF37`
+* **Background:** Light Neutral — `#F9FAFB`
+* **Surface/Card:** White — `#FFFFFF`
+* **Text Primary:** Dark Gray — `#111827`
+* **Text Secondary:** Gray — `#6B7280`
+
+### Accent Colors:
+
+* Success (Attendance): `#16A34A`
+* Warning: `#F59E0B`
+* Error: `#DC2626`
+
+### Why this works:
+
+* Blue = trust, stability
+* Gold = subtle religious association (not overwhelming)
+* Clean neutrals = readability
+
+---
+
+## **6. Responsive Layout Behavior**
+
+### Mobile Mode:
+
+* **Bottom Navigation Bar (IMPORTANT)**
+* Large tap targets
+* Simplified UI
+* Vertical stacking
+* Focus on 1 task per screen
+
+### Web/Desktop Mode:
+
+* Sidebar navigation
+* Multi-column layouts
+* Data tables visible
+* More controls visible simultaneously
+
+---
+
+## **7. Navigation Structure**
+
+### Mobile (Bottom Nav)
+
+* Home
+* Attendance
+* Members
+* Live
+* Profile
+
+### Web (Sidebar)
+
+* Dashboard
+* Members
+* Attendance
+* QR Scanner
+* Live Stream
+* Roles & Permissions
+* Settings
+
+---
+
+## **8. Core Features & Pages**
+
+### **A. Authentication**
+
+* Login
+* Register (optional/admin-controlled)
+* Forgot password
+
+---
+
+### **B. Dashboard**
+
+* Overview stats:
+
+  * Total members
+  * Attendance today
+  * Active livestream
+* Quick actions:
+
+  * Scan QR
+  * Start livestream
+  * Add member
+
+---
+
+### **C. Member Management**
+
+* Member list (table)
+* Member profile page
+* Add/edit member
+* Search & filter
+
+**Fields:**
+
+* Name
+* Age
+* Gender
+* Contact info
+* Ministry/group
+* QR Code (auto-generated)
+
+---
+
+### **D. Attendance System**
+
+* Attendance dashboard
+* Attendance history
+* Daily attendance logs
+* Filter by date/event
+
+---
+
+### **E. QR Code System**
+
+#### 1. Generate QR
+
+* Each member has unique QR
+
+#### 2. Scan QR
+
+* Camera-based scanner
+* Marks attendance instantly
+
+#### Modes:
+
+* Scan only
+* Generate only
+* Both (based on role)
+
+---
+
+### **F. Live Streaming**
+
+* Live stream page
+* Embedded player (YouTube / custom / RTMP)
+* “Live Now” indicator
+* Archive recordings (optional)
+
+---
+
+### **G. Roles & Permissions (Dynamic System)**
+
+This is a **core feature**.
+
+#### Requirements:
+
+* Admin can:
+
+  * Create roles
+  * Assign permissions
+  * Edit/delete roles
+
+#### Example Roles:
+
+* Admin
+* Scanner
+* Viewer
+* Staff
+
+---
+
+## **9. Dynamic Role & Permission System**
+
+### Structure:
+
+**Role**
+
+* id
+* name
+* description
+
+**Permissions (granular):**
+
+* view_members
+* edit_members
+* scan_qr
+* generate_qr
+* view_attendance
+* manage_attendance
+* view_livestream
+* manage_livestream
+* manage_roles
+
+---
+
+### Example Role Configurations:
+
+#### **Scanner Role**
+
+* ✅ scan_qr
+* ❌ generate_qr
+* ❌ manage_members
+
+#### **Viewer Role**
+
+* ✅ view_livestream
+* ❌ scan_qr
+* ❌ edit_anything
+
+#### **Admin Role**
+
+* ✅ full access
+
+---
+
+### Behavior:
+
+* UI dynamically adjusts based on permissions
+* Pages/features are:
+
+  * hidden OR
+  * disabled
+
+---
+
+## **10. UX Rules Based on Roles**
+
+* If user **cannot scan QR**
+  → Scanner page hidden
+
+* If user **cannot view livestream**
+  → Live page hidden
+
+* If user **cannot edit members**
+  → Forms disabled or hidden
+
+---
+
+## **11. Mobile Experience (Important)**
+
+* Bottom navigation always visible
+* QR scanner is **1-tap accessible**
+* Minimal text, more icons
+* Fast transitions
+* Camera optimized
+
+---
+
+## **12. Web Experience**
+
+* Sidebar navigation
+* Data-heavy views (tables)
+* Multi-panel layouts
+* Admin-focused controls
+
+---
+
+## **13. Key User Flows**
+
+### Attendance Flow:
+
+1. Open app
+2. Tap “Scan”
+3. Scan QR
+4. Attendance recorded
+5. Confirmation feedback
+
+---
+
+### Member Registration Flow:
+
+1. Admin adds member
+2. QR generated
+3. Member saved
+4. QR printable/shareable
+
+---
+
+### Livestream Flow:
+
+1. Admin starts stream
+2. Users open “Live”
+3. Watch in real-time
+
+---
+
+## **14. Performance Considerations**
+
+* Lazy load heavy pages (tables, livestream)
+* Optimize camera usage
+* Cache member data
+* Fast page transitions
+
+---
+
+## **15. Final Recommendation Summary**
+
+* Use **shadcn-svelte** for UI consistency and flexibility
+* Use **mobile-first design with bottom navigation**
+* Implement **dynamic role-permission system early**
+* Keep UI **simple, calm, and accessible**

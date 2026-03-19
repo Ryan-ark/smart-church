@@ -1,13 +1,13 @@
 :root {
-	--color-canvas: 50 54% 96%;
+	--color-canvas: 220 20% 98%;
 	--color-surface: 0 0% 100%;
-	--color-ink: 158 34% 12%;
-	--color-muted: 156 16% 35%;
-	--color-line: 155 18% 84%;
-	--color-brand: 166 72% 38%;
-	--color-brand-strong: 169 82% 24%;
-	--color-brand-soft: 160 65% 85%;
-	--color-success: 141 53% 38%;
-	--color-warning: 37 92% 50%;
+	--color-ink: 221 39% 11%;
+	--color-muted: 220 9% 46%;
+	--color-line: 220 17% 86%;
+	--color-brand: 223 64% 33%;
+	--color-brand-strong: 223 67% 24%;
+	--color-brand-soft: 47 62% 84%;
+	--color-success: 142 73% 37%;
+	--color-warning: 38 92% 50%;
 	--color-danger: 0 72% 52%;
 }

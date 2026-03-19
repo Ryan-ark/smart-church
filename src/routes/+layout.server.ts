@@ -1,5 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 
+import { accessControlService } from '$server/features/access-control/access-control.service';
 import {
 	canCreateProjects,
 	canManageUsers,
@@ -8,6 +9,9 @@ import {
 
 export const load: LayoutServerLoad = async ({ locals }) => {
 	const role = normalizeRole(locals.user?.role);
+	const permissionState = locals.isAuthenticated
+		? await accessControlService.getResolvedPermissionState(locals.user?.id ?? null, role)
+		: await accessControlService.getResolvedPermissionState(null, role);
 
 	return {
 		auth: {
@@ -19,7 +23,8 @@ export const load: LayoutServerLoad = async ({ locals }) => {
 				canCreateProjects: locals.isAuthenticated
 					? canCreateProjects(role)
 					: false,
-				canManageUsers: locals.isAuthenticated ? canManageUsers(role) : false
+				canManageUsers: locals.isAuthenticated ? canManageUsers(role) : false,
+				...permissionState
 			}
 		}
 	};

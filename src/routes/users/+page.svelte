@@ -13,7 +13,7 @@
 			return typeof value === 'string' ? value : '';
 		}
 
-		return field === 'role' ? 'member' : '';
+		return field === 'role' ? 'viewer' : '';
 	}
 
 	function getCreateUserError(
@@ -38,8 +38,8 @@
 			<p class="kicker">User Management</p>
 			<h1 class="page-title mt-3">Create role-scoped accounts</h1>
 			<p class="page-copy mt-4">
-				Only admins can create accounts and assign roles. Public sign-up stays
-				disabled.
+				Only admins can create accounts and assign church roles. Public sign-up
+				stays disabled.
 			</p>
 		</div>
 
@@ -87,7 +87,7 @@
 				label="Role"
 				forId="role"
 				error={getCreateUserError('role')}
-				hint="Use admin for user management, manager for CRUD access, and member for read access."
+				hint="Use staff for ministry operations, scanner for attendance devices, and viewer for livestream-only access."
 			>
 				{#snippet children()}
 					<select

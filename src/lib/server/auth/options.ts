@@ -23,7 +23,7 @@ export function getAuthOptions() {
 			admin({
 				ac: adminAccessControl,
 				roles: adminRoles,
-				defaultRole: 'member'
+				defaultRole: 'viewer'
 			})
 		]
 	};

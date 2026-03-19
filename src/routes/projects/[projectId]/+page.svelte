@@ -70,7 +70,7 @@
 			</div>
 
 			<div class="mt-8 flex flex-wrap gap-3">
-				{#if data.auth.role === 'admin' || data.auth.role === 'manager'}
+				{#if data.auth.role === 'admin' || data.auth.role === 'staff'}
 					<a href={`/projects/${data.project.id}/edit`}>
 						<Button>Edit project</Button>
 					</a>
@@ -174,7 +174,7 @@
 								<p class="text-xs uppercase tracking-[0.16em] text-muted">
 									{task.completed ? 'Completed' : 'Open'} task
 								</p>
-								{#if data.auth.role === 'admin' || data.auth.role === 'manager'}
+								{#if data.auth.role === 'admin' || data.auth.role === 'staff'}
 									<div class="flex flex-wrap gap-3">
 										<Button type="submit" variant="secondary">Save task</Button>
 										<button
@@ -204,7 +204,7 @@
 			independent forms cleanly.
 		</p>
 
-		{#if data.auth.role === 'admin' || data.auth.role === 'manager'}
+		{#if data.auth.role === 'admin' || data.auth.role === 'staff'}
 			<form class="mt-6 space-y-5" method="POST" action="?/createTask">
 				{#if form?.intent === 'create-task' && form?.message}
 					<div

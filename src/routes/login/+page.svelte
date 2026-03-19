@@ -28,19 +28,19 @@
 
 <section class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.95fr_1.05fr]">
 	<div class="panel p-8 sm:p-10">
-		<p class="kicker">Secure Access</p>
+		<p class="kicker">Church Access</p>
 		<h1 class="page-title mt-4">
-			Sign in to manage projects, tasks, and role-based accounts.
+			Sign in to manage church members, attendance, and livestream operations.
 		</h1>
 		<p class="page-copy mt-5">
-			Authentication is now session-based and server-validated. Project and task
-			mutations are restricted by role instead of open public access.
+			Authentication is session-based and server-validated. Access is now moving
+			toward a church-specific permission system instead of generic CRUD roles.
 		</p>
 
 		<div class="mt-8 space-y-4 text-sm leading-6 text-muted">
-			<p>Admins manage user accounts and role assignment.</p>
-			<p>Managers can maintain projects and tasks.</p>
-			<p>Members can sign in and access the protected workspace.</p>
+			<p>Admins manage users, roles, and church configuration.</p>
+			<p>Staff can maintain members and attendance operations.</p>
+			<p>Scanners and viewers only see the flows they are allowed to use.</p>
 		</div>
 	</div>
 

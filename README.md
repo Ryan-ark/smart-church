@@ -1,6 +1,6 @@
-# Project Pulse
+# Smart Church
 
-Project Pulse is a scalable CRUD starter built with SvelteKit, TypeScript, Tailwind CSS, Drizzle ORM, and PostgreSQL.
+Smart Church is a SvelteKit application for church members, attendance, livestream operations, and role-aware administration.
 
 ## Stack
 
@@ -106,11 +106,12 @@ Important runtime note:
 
 - This starter uses the Vercel Node runtime, not the Edge runtime, because it connects to standard PostgreSQL through `pg`.
 
-## Sample Domain
+## Current Domain Direction
 
-The CRUD sample domain is:
+The application is transitioning from a generic CRUD starter into a church operations platform with:
 
-- Projects
-- Tasks linked to projects
-
-This demonstrates a realistic one-to-many relational workflow without overcomplicating the starter.
+- Member records
+- Attendance logs
+- Church events
+- Livestream sessions
+- Dynamic church roles and permissions

@@ -36,6 +36,13 @@
       "when": 1773830520035,
       "tag": "0004_cute_blacklash",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1773907200000,
+      "tag": "0005_smart_church_foundation",
+      "breakpoints": true
     }
   ]
 }
