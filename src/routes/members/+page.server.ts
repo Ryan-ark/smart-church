@@ -14,12 +14,14 @@ export const load: PageServerLoad = async (event) => {
 		actor.role,
 		'view_members'
 	);
+	const selectedStatus = event.url.searchParams.get('status')?.trim() ?? 'all';
 
 	if (!canViewMembers) {
 		return {
 			members: [],
 			ministries: [],
 			search: '',
+			selectedStatus,
 			canCreateMembers: false
 		};
 	}
@@ -28,13 +30,18 @@ export const load: PageServerLoad = async (event) => {
 	const [members, ministries, canCreateMembers] = await Promise.all([
 		memberService.listMembers(actor, search),
 		memberService.listMinistries(),
-		accessControlService.userHasPermission(actor.userId, actor.role, 'create_members')
+		accessControlService.userHasPermission(
+			actor.userId,
+			actor.role,
+			'create_members'
+		)
 	]);
 
 	return {
 		members,
 		ministries,
 		search,
+		selectedStatus,
 		canCreateMembers
 	};
 };

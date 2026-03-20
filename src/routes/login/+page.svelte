@@ -26,65 +26,93 @@
 	}
 </script>
 
-<section class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.95fr_1.05fr]">
-	<div class="panel p-8 sm:p-10">
-		<p class="kicker">Church Access</p>
-		<h1 class="page-title mt-4">
-			Sign in to manage church members, attendance, and livestream operations.
+<section class="auth-mobile-shell">
+	<div class="auth-hero-card rounded-[2rem] p-8 text-white sm:p-10">
+		<div
+			class="inline-flex h-14 w-14 items-center justify-center rounded-[1.35rem] bg-white/12 text-lg font-semibold uppercase tracking-[0.24em] backdrop-blur"
+		>
+			SC
+		</div>
+
+		<p
+			class="mt-8 text-xs font-semibold uppercase tracking-[0.24em] text-white/70"
+		>
+			Church Access
+		</p>
+		<h1
+			class="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl"
+		>
+			Sign in to Smart Church
 		</h1>
-		<p class="page-copy mt-5">
-			Authentication is session-based and server-validated. Access is now moving
-			toward a church-specific permission system instead of generic CRUD roles.
+		<p class="mt-4 max-w-md text-sm leading-7 text-white/78 sm:text-base">
+			A calm mobile workspace for members, attendance, scanning, and live
+			ministry operations.
 		</p>
 
-		<div class="mt-8 space-y-4 text-sm leading-6 text-muted">
+		<div class="mt-8 space-y-3 text-sm text-white/72">
 			<p>Admins manage users, roles, and church configuration.</p>
-			<p>Staff can maintain members and attendance operations.</p>
-			<p>Scanners and viewers only see the flows they are allowed to use.</p>
+			<p>Staff keep members and attendance moving from the same app.</p>
+			<p>
+				Scanner and viewer roles only see the flows they are allowed to use.
+			</p>
 		</div>
 	</div>
 
-	<form class="panel space-y-6 p-6 sm:p-8" method="POST">
-		<div>
-			<p class="kicker">Login</p>
-			<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
+	<form class="panel space-y-6 rounded-[2rem] p-6 sm:p-8" method="POST">
+		<div class="space-y-3">
+			<p class="kicker">Welcome Back</p>
+			<h2 class="font-display text-3xl font-semibold tracking-tight text-ink">
 				Use your email and password
 			</h2>
+			<p class="text-sm leading-6 text-muted">
+				Keep the sign-in flow short so the main church tasks stay one tap away.
+			</p>
 		</div>
 
 		{#if form?.message}
 			<div
-				class="rounded-3xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+				class="rounded-[1.4rem] border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
 			>
 				{form.message}
 			</div>
 		{/if}
 
-		<Input
-			id="email"
-			name="email"
-			type="email"
-			label="Email"
-			autocomplete="email"
-			placeholder="admin@example.com"
-			required
-			value={getLoginValue('email')}
-			error={getLoginError('email')}
-		/>
+		<div class="space-y-4">
+			<Input
+				id="email"
+				name="email"
+				type="email"
+				label="Email"
+				autocomplete="email"
+				placeholder="admin@example.com"
+				required
+				value={getLoginValue('email')}
+				error={getLoginError('email')}
+			/>
 
-		<Input
-			id="password"
-			name="password"
-			type="password"
-			label="Password"
-			autocomplete="current-password"
-			required
-			value={getLoginValue('password')}
-			error={getLoginError('password')}
-		/>
+			<Input
+				id="password"
+				name="password"
+				type="password"
+				label="Password"
+				autocomplete="current-password"
+				required
+				value={getLoginValue('password')}
+				error={getLoginError('password')}
+			/>
+		</div>
 
 		<input type="hidden" name="next" value={data.next} />
 
-		<Button type="submit" block>Sign in</Button>
+		<Button type="submit" block class="min-h-14 bg-ink hover:bg-ink/92"
+			>Sign in</Button
+		>
+
+		<div
+			class="rounded-[1.4rem] border border-line/80 bg-canvas/70 px-4 py-4 text-sm text-muted"
+		>
+			Session authentication and permission checks stay server-validated after
+			sign-in.
+		</div>
 	</form>
 </section>

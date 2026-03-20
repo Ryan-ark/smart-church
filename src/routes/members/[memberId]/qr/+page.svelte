@@ -1,27 +1,123 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 
+	import Button from '$ui/components/button.svelte';
+
 	let { data }: { data: PageData } = $props();
+
+	let shareMessage = $state('');
+
+	function getInitials(name: string) {
+		return name
+			.split(' ')
+			.filter(Boolean)
+			.slice(0, 2)
+			.map((part) => part[0])
+			.join('');
+	}
+
+	async function shareQr() {
+		if (!navigator.share) {
+			shareMessage =
+				'Sharing is not supported on this device. Use the QR directly from this screen.';
+			return;
+		}
+
+		try {
+			await navigator.share({
+				title: `${data.member.fullNameDisplay} QR`,
+				text: `Attendance QR for ${data.member.fullNameDisplay}`,
+				url: window.location.href
+			});
+			shareMessage = 'QR card shared successfully.';
+		} catch {
+			shareMessage = 'Sharing was cancelled or unavailable.';
+		}
+	}
 </script>
 
-<section class="mx-auto grid max-w-5xl gap-6 lg:grid-cols-[0.9fr_1.1fr]">
-	<div class="panel p-6 sm:p-8">
-		<p class="kicker">Member QR</p>
-		<h1 class="page-title mt-3">{data.member.fullNameDisplay}</h1>
-		<p class="page-copy mt-4">
-			This QR code can be used by authorized scanner accounts to record attendance
-			for church events.
-		</p>
+<section class="mx-auto max-w-3xl space-y-5">
+	<div class="flex items-center justify-between gap-3 lg:hidden">
+		<a class="mobile-header-back" href="/members" aria-label="Back to members">
+			<svg
+				viewBox="0 0 24 24"
+				class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
+			>
+				<path d="M15 18 9 12l6-6" stroke-linecap="round" stroke-linejoin="round"
+				></path>
+			</svg>
+		</a>
 
-		<div class="mt-6 rounded-[1.75rem] border border-line bg-white p-4 text-sm text-muted">
-			<p>Member code: {data.member.memberCode}</p>
-			<p class="mt-2">Payload: {data.payload}</p>
-		</div>
+		<button class="mobile-header-chip" type="button" onclick={shareQr}
+			>Share</button
+		>
 	</div>
 
-	<div class="panel p-6 sm:p-8">
-		<div class="rounded-[1.75rem] border border-line bg-white p-6">
-			{@html data.qrSvg}
+	<div class="qr-card-panel rounded-[2rem] p-6 sm:p-8">
+		<div class="flex flex-col items-center text-center">
+			<div class="mobile-avatar -mt-14 h-20 w-20 text-xl shadow-lg sm:-mt-16">
+				{getInitials(data.member.fullNameDisplay)}
+			</div>
+
+			<p
+				class="mt-5 text-xs font-semibold uppercase tracking-[0.22em] text-brand-strong"
+			>
+				Member Identity
+			</p>
+			<h1
+				class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink"
+			>
+				{data.member.fullNameDisplay}
+			</h1>
+			<p class="mt-3 text-sm text-muted">
+				{data.member.ministry?.name || data.member.membershipStatus}
+				<span class="mx-2">•</span>
+				{data.member.memberCode}
+			</p>
+
+			<div
+				class="mt-8 w-full max-w-md rounded-[1.8rem] border border-line/80 bg-white p-6 shadow-[var(--shadow-soft)]"
+			>
+				<div class="mx-auto max-w-[18rem]">
+					{@html data.qrSvg}
+				</div>
+			</div>
+
+			<p class="mt-5 max-w-md text-sm leading-6 text-muted">
+				Present this code to an authorized Smart Church scanner to record
+				attendance for the selected event.
+			</p>
+
+			{#if shareMessage}
+				<p
+					class="mt-4 rounded-full bg-brand-soft/45 px-4 py-2 text-sm text-brand-strong"
+				>
+					{shareMessage}
+				</p>
+			{/if}
+		</div>
+
+		<details
+			class="mt-6 rounded-[1.5rem] border border-line/80 bg-white/70 px-4 py-4 text-left"
+		>
+			<summary class="cursor-pointer text-sm font-semibold text-ink">
+				View QR payload
+			</summary>
+			<p class="mt-3 break-all text-sm leading-6 text-muted">{data.payload}</p>
+		</details>
+
+		<div class="mt-6 flex flex-col gap-3 sm:flex-row">
+			<Button
+				type="button"
+				block
+				class="bg-ink hover:bg-ink/92"
+				onclick={shareQr}
+			>
+				Share QR
+			</Button>
+			<a class="sm:flex-1" href="/scanner">
+				<Button variant="ghost" block>Open scanner</Button>
+			</a>
 		</div>
 	</div>
 </section>

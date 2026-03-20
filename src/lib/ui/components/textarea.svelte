@@ -13,7 +13,7 @@
 	<span>{label}</span>
 	<textarea
 		{id}
-		class={`min-h-32 w-full rounded-3xl border px-4 py-3 text-sm shadow-sm transition focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
+		class={`min-h-32 w-full rounded-[1.5rem] border px-4 py-3.5 text-sm shadow-sm transition focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
 		{...rest}
 	></textarea>
 	{#if error}

@@ -1,13 +1,27 @@
 :root {
-	--color-canvas: 220 20% 98%;
+	--color-canvas: 42 43% 96%;
+	--color-canvas-strong: 36 46% 92%;
 	--color-surface: 0 0% 100%;
+	--color-surface-muted: 42 45% 98%;
 	--color-ink: 221 39% 11%;
 	--color-muted: 220 9% 46%;
 	--color-line: 220 17% 86%;
 	--color-brand: 223 64% 33%;
 	--color-brand-strong: 223 67% 24%;
 	--color-brand-soft: 47 62% 84%;
+	--color-hero: 24 92% 61%;
+	--color-hero-soft: 35 100% 87%;
+	--color-gold: 38 84% 61%;
 	--color-success: 142 73% 37%;
 	--color-warning: 38 92% 50%;
 	--color-danger: 0 72% 52%;
+	--shadow-floating: 0 22px 60px -28px hsl(221 39% 11% / 0.35);
+	--shadow-soft: 0 14px 34px -26px hsl(221 39% 11% / 0.28);
+	--safe-area-top: env(safe-area-inset-top, 0px);
+	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
+	--safe-area-left: env(safe-area-inset-left, 0px);
+	--safe-area-right: env(safe-area-inset-right, 0px);
+	--radius-hero: 2rem;
+	--radius-card: 1.5rem;
+	--radius-pill: 999px;
 }

@@ -13,7 +13,7 @@
 	<span>{label}</span>
 	<input
 		{id}
-		class={`w-full rounded-2xl border px-4 py-3 text-sm shadow-sm transition focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
+		class={`w-full rounded-[1.35rem] border px-4 py-3.5 text-sm shadow-sm transition focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
 		{...rest}
 	/>
 	{#if error}
