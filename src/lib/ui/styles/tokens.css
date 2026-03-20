@@ -17,11 +17,20 @@
 	--color-danger: 0 72% 52%;
 	--shadow-floating: 0 22px 60px -28px hsl(221 39% 11% / 0.35);
 	--shadow-soft: 0 14px 34px -26px hsl(221 39% 11% / 0.28);
+	--shadow-modal: 0 42px 84px -42px hsl(221 39% 11% / 0.48);
 	--safe-area-top: env(safe-area-inset-top, 0px);
 	--safe-area-bottom: env(safe-area-inset-bottom, 0px);
 	--safe-area-left: env(safe-area-inset-left, 0px);
 	--safe-area-right: env(safe-area-inset-right, 0px);
 	--radius-hero: 2rem;
 	--radius-card: 1.5rem;
+	--radius-shell: 1.75rem;
 	--radius-pill: 999px;
+	--sidebar-width: 18.5rem;
+	--topbar-height: 5.75rem;
+	--page-max-width: 82rem;
+	--page-narrow-width: 62rem;
+	--panel-gap: 1.5rem;
+	--table-row-height: 4.5rem;
+	--live-layout-columns: 15rem minmax(0, 1fr) 20rem;
 }

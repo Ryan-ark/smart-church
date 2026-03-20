@@ -16,18 +16,30 @@
 	}
 </script>
 
-<section class="space-y-6">
-	<div class="panel p-6 sm:p-8">
-		<p class="kicker">Attendance</p>
-		<h1 class="page-title mt-3">Attendance logs</h1>
-		<p class="page-copy mt-4">
-			Filter attendance history by event, date, status, source, or member search
-			terms.
-		</p>
-	</div>
+<section class="workspace-page">
+	<header class="page-header">
+		<div class="page-header-grid">
+			<div>
+				<p class="kicker">Attendance Audit</p>
+				<h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">
+					Attendance logs
+				</h1>
+				<p class="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+					Review attendance history with all major filters visible on desktop. This page is for
+					back-office auditing, not for live check-in.
+				</p>
+			</div>
 
-	<div class="panel p-6 sm:p-8">
-		<form class="grid gap-4 lg:grid-cols-3">
+			<div class="action-strip">
+				<a href="/attendance">
+					<Button variant="ghost">Back to attendance</Button>
+				</a>
+			</div>
+		</div>
+	</header>
+
+	<section class="utility-toolbar">
+		<form class="grid flex-1 gap-4 xl:grid-cols-6" method="GET">
 			<Input
 				id="search"
 				name="search"
@@ -41,14 +53,11 @@
 					<select
 						id="eventId"
 						name="eventId"
-						class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
+						class="w-full rounded-[1.15rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand"
 					>
 						<option value="">All events</option>
 						{#each data.events as event}
-							<option
-								value={event.id}
-								selected={data.filters.eventId === event.id}
-							>
+							<option value={event.id} selected={data.filters.eventId === event.id}>
 								{event.title}
 							</option>
 						{/each}
@@ -61,18 +70,12 @@
 					<select
 						id="status"
 						name="status"
-						class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
+						class="w-full rounded-[1.15rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand"
 					>
 						<option value="">All statuses</option>
-						<option value="present" selected={data.filters.status === 'present'}
-							>Present</option
-						>
-						<option value="late" selected={data.filters.status === 'late'}
-							>Late</option
-						>
-						<option value="absent" selected={data.filters.status === 'absent'}
-							>Absent</option
-						>
+						<option value="present" selected={data.filters.status === 'present'}>Present</option>
+						<option value="late" selected={data.filters.status === 'late'}>Late</option>
+						<option value="absent" selected={data.filters.status === 'absent'}>Absent</option>
 					</select>
 				{/snippet}
 			</FormField>
@@ -82,18 +85,12 @@
 					<select
 						id="source"
 						name="source"
-						class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
+						class="w-full rounded-[1.15rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand"
 					>
 						<option value="">All sources</option>
-						<option value="qr_scan" selected={data.filters.source === 'qr_scan'}
-							>QR scan</option
-						>
-						<option value="manual" selected={data.filters.source === 'manual'}
-							>Manual</option
-						>
-						<option value="import" selected={data.filters.source === 'import'}
-							>Import</option
-						>
+						<option value="qr_scan" selected={data.filters.source === 'qr_scan'}>QR scan</option>
+						<option value="manual" selected={data.filters.source === 'manual'}>Manual</option>
+						<option value="import" selected={data.filters.source === 'import'}>Import</option>
 					</select>
 				{/snippet}
 			</FormField>
@@ -114,24 +111,24 @@
 				value={data.filters.dateTo ?? ''}
 			/>
 
-			<div class="flex items-end gap-3">
+			<div class="xl:col-span-6 flex flex-wrap items-center gap-3">
 				<Button type="submit">Apply filters</Button>
 				<a href="/attendance/logs">
 					<Button type="button" variant="ghost">Reset</Button>
 				</a>
 			</div>
 		</form>
-	</div>
+	</section>
 
-	<div class="panel p-6 sm:p-8">
+	<section class="section-card">
 		<div class="flex items-center justify-between gap-4">
 			<div>
 				<p class="kicker">Results</p>
-				<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
 					Recorded attendance entries
 				</h2>
 			</div>
-			<p class="text-sm text-muted">{data.logs.length} record(s)</p>
+			<span class="badge-muted">{data.logs.length} records</span>
 		</div>
 
 		{#if data.logs.length === 0}
@@ -142,47 +139,39 @@
 				/>
 			</div>
 		{:else}
-			<div class="mt-6 space-y-4">
-				{#each data.logs as record}
-					<div class="rounded-[1.75rem] border border-line bg-white/90 p-5">
-						<div class="flex flex-wrap items-start justify-between gap-4">
-							<div>
-								<h3 class="font-display text-2xl font-semibold text-ink">
-									{record.memberName}
-								</h3>
-								<p class="mt-1 text-sm text-muted">
-									{record.memberCode} - {record.eventTitle}
-								</p>
-							</div>
-
-							<div
-								class="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em]"
-							>
-								<span
-									class="rounded-full bg-brand-soft px-3 py-1 text-brand-strong"
-								>
-									{record.status}
-								</span>
-								<span
-									class="rounded-full bg-white px-3 py-1 text-muted ring-1 ring-line"
-								>
-									{record.source.replace('_', ' ')}
-								</span>
-							</div>
-						</div>
-
-						<p class="mt-4 text-sm text-muted">
-							Event date: {formatDate(record.eventDate)} - Recorded: {formatDate(
-								record.scannedAt
-							)}
-						</p>
-
-						{#if record.notes}
-							<p class="mt-3 text-sm text-muted">{record.notes}</p>
-						{/if}
-					</div>
-				{/each}
+			<div class="data-table-wrap mt-6">
+				<table class="data-table">
+					<thead>
+						<tr>
+							<th>Member</th>
+							<th>Event</th>
+							<th>Status</th>
+							<th>Source</th>
+							<th>Event date</th>
+							<th>Recorded</th>
+							<th>Notes</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each data.logs as record}
+							<tr>
+								<td>
+									<p class="font-semibold text-ink">{record.memberName}</p>
+									<p class="mt-1 text-sm text-muted">{record.memberCode}</p>
+								</td>
+								<td class="text-muted">{record.eventTitle}</td>
+								<td>
+									<span class="badge-brand">{record.status}</span>
+								</td>
+								<td class="text-muted">{record.source.replace('_', ' ')}</td>
+								<td class="text-muted">{formatDate(record.eventDate)}</td>
+								<td class="text-muted">{formatDate(record.scannedAt)}</td>
+								<td class="text-muted">{record.notes || 'No notes'}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
 			</div>
 		{/if}
-	</div>
+	</section>
 </section>

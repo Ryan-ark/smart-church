@@ -25,7 +25,7 @@
 	] as const;
 
 	const selectClasses =
-		'w-full rounded-[1.35rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand';
+		'w-full rounded-[1.15rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand';
 
 	let showCreateSheet = $state(false);
 
@@ -114,31 +114,41 @@
 		</div>
 	{/if}
 
-	<Input
-		id="firstName"
-		name="firstName"
-		label="First name"
-		required
-		value={getValue('firstName')}
-		error={getError('firstName')}
-	/>
+	<div class="grid gap-4 sm:grid-cols-2">
+		<Input
+			id="firstName"
+			name="firstName"
+			label="First name"
+			required
+			value={getValue('firstName')}
+			error={getError('firstName')}
+		/>
+		<Input
+			id="lastName"
+			name="lastName"
+			label="Last name"
+			required
+			value={getValue('lastName')}
+			error={getError('lastName')}
+		/>
+	</div>
 
-	<Input
-		id="middleName"
-		name="middleName"
-		label="Middle name"
-		value={getValue('middleName')}
-		error={getError('middleName')}
-	/>
-
-	<Input
-		id="lastName"
-		name="lastName"
-		label="Last name"
-		required
-		value={getValue('lastName')}
-		error={getError('lastName')}
-	/>
+	<div class="grid gap-4 sm:grid-cols-2">
+		<Input
+			id="middleName"
+			name="middleName"
+			label="Middle name"
+			value={getValue('middleName')}
+			error={getError('middleName')}
+		/>
+		<Input
+			id="phone"
+			name="phone"
+			label="Phone"
+			value={getValue('phone')}
+			error={getError('phone')}
+		/>
+	</div>
 
 	<div class="grid gap-4 sm:grid-cols-2">
 		<Input
@@ -150,11 +160,11 @@
 			error={getError('email')}
 		/>
 		<Input
-			id="phone"
-			name="phone"
-			label="Phone"
-			value={getValue('phone')}
-			error={getError('phone')}
+			id="address"
+			name="address"
+			label="Address"
+			value={getValue('address')}
+			error={getError('address')}
 		/>
 	</div>
 
@@ -199,14 +209,6 @@
 		{/snippet}
 	</FormField>
 
-	<Input
-		id="address"
-		name="address"
-		label="Address"
-		value={getValue('address')}
-		error={getError('address')}
-	/>
-
 	<Textarea
 		id="notes"
 		name="notes"
@@ -219,171 +221,225 @@
 	<Button type="submit" block>Add member</Button>
 {/snippet}
 
-<section class="space-y-6">
-	<div class="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-		<div class="space-y-6">
-			<div class="panel rounded-[2rem] p-6 sm:p-8">
-				<div class="flex items-start justify-between gap-4">
-					<div>
-						<p class="kicker">Church Directory</p>
-						<h1
-							class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink"
-						>
-							A cleaner member list for mobile use
-						</h1>
-						<p class="mt-4 max-w-2xl text-sm leading-7 text-muted sm:text-base">
-							Browse the directory first, then add records only when needed.
-							Search, quick filters, and QR access stay close without pushing
-							the list off screen.
-						</p>
-					</div>
-
-					{#if data.canCreateMembers}
-						<Button
-							class="hidden sm:inline-flex"
-							type="button"
-							onclick={() => (showCreateSheet = true)}
-						>
-							Add member
-						</Button>
-					{/if}
-				</div>
-
-				<div class="mt-6 flex flex-wrap gap-3">
-					<span class="mobile-header-chip">All {memberCounts.all}</span>
-					<span class="mobile-header-chip">Active {memberCounts.active}</span>
-					<span class="mobile-header-chip">Visitors {memberCounts.visitor}</span
-					>
-				</div>
-
-				<form class="mt-6" method="GET">
-					<input type="hidden" name="status" value={selectedStatus} />
-					<label class="mobile-search-bar">
-						<svg
-							viewBox="0 0 24 24"
-							class="h-5 w-5 shrink-0 fill-none stroke-current stroke-[1.8] text-muted"
-						>
-							<path
-								d="m21 21-4.35-4.35M10.75 18a7.25 7.25 0 1 1 0-14.5 7.25 7.25 0 0 1 0 14.5Z"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							></path>
-						</svg>
-						<input
-							name="search"
-							value={data.search}
-							placeholder="Search name, code, or email"
-						/>
-					</label>
-				</form>
-
-				<div class="mobile-chip-row mt-4">
-					{#each memberStatuses as status}
-						<a
-							class="mobile-chip"
-							data-active={selectedStatus === status.value}
-							href={`?${new URLSearchParams(
-								Object.entries({
-									search: data.search,
-									status: status.value
-								}).filter(([, value]) => value)
-							).toString()}`}
-						>
-							{status.label}
-							<span class="ml-2 text-xs opacity-75"
-								>{memberCounts[status.value]}</span
-							>
-						</a>
-					{/each}
-				</div>
+<section class="workspace-page">
+	<header class="page-header">
+		<div class="page-header-grid">
+			<div>
+				<p class="kicker">Church Directory</p>
+				<h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">
+					Members directory
+				</h1>
+				<p class="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+					Use the web directory as a clean management index. Search and inspect members first,
+					then open a focused create flow only when you need a new record.
+				</p>
 			</div>
 
-			<section class="space-y-4">
-				{#if form?.success}
-					<div
-						class="rounded-[1.7rem] border border-success/20 bg-success/5 px-5 py-4 text-sm text-success"
+			{#if data.canCreateMembers}
+				<div class="action-strip">
+					<Button type="button" onclick={() => (showCreateSheet = true)}>
+						Create member
+					</Button>
+				</div>
+			{/if}
+		</div>
+	</header>
+
+	<section class="utility-toolbar">
+		<form class="utility-toolbar-grid flex-1" method="GET">
+			<input type="hidden" name="status" value={selectedStatus} />
+			<Input
+				id="search"
+				name="search"
+				label="Search"
+				value={data.search}
+				placeholder="Name, code, or email"
+			/>
+			<div class="md:col-span-2 xl:col-span-3 flex flex-wrap items-end gap-2">
+				{#each memberStatuses as status}
+					<a
+						class={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold no-underline transition ${
+							selectedStatus === status.value
+								? 'bg-brand text-white'
+								: 'border border-line bg-white text-ink hover:border-brand/20 hover:bg-brand-soft/18'
+						}`}
+						href={`?${new URLSearchParams(
+							Object.entries({
+								search: data.search,
+								status: status.value
+							}).filter(([, value]) => value)
+						).toString()}`}
 					>
-						Member created successfully. The directory has been refreshed with
-						the new record.
+						{status.label}
+						<span class="ml-2 text-xs opacity-80">{memberCounts[status.value]}</span>
+					</a>
+				{/each}
+				<Button type="submit" variant="ghost">Apply</Button>
+			</div>
+		</form>
+	</section>
+
+	<div class="workspace-grid">
+		<div class="space-y-6">
+			{#if form?.success}
+				<div class="rounded-[1.4rem] border border-success/20 bg-success/5 px-5 py-4 text-sm text-success">
+					Member created successfully. The directory has been refreshed with the new record.
+				</div>
+			{/if}
+
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Member List</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Directory records
+						</h2>
 					</div>
-				{/if}
+					<span class="badge-muted">{visibleMembers.length} records</span>
+				</div>
 
 				{#if visibleMembers.length === 0}
-					<EmptyState
-						title="No members found"
-						copy="Try a different search or status filter, or add the first member record to start building attendance and QR workflows."
-					/>
+					<div class="mt-6">
+						<EmptyState
+							title="No members found"
+							copy="Try a different search or status filter, or create the first member record to begin attendance and QR workflows."
+						/>
+					</div>
 				{:else}
-					{#each visibleMembers as member}
-						<article class="mobile-list-card">
-							<div class="flex items-start gap-4">
-								<div class="mobile-avatar shrink-0">
-									{getInitials(member.fullNameDisplay)}
-								</div>
+					<div class="data-table-wrap mt-6 hidden lg:block">
+						<table class="data-table">
+							<thead>
+								<tr>
+									<th>Member</th>
+									<th>Ministry</th>
+									<th>Status</th>
+									<th>Contact</th>
+									<th>Code</th>
+									<th>Actions</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each visibleMembers as member}
+									<tr>
+										<td>
+											<div class="flex items-start gap-3">
+												<div class="mobile-avatar h-11 w-11 shrink-0 text-xs">
+													{getInitials(member.fullNameDisplay)}
+												</div>
+												<div class="min-w-0">
+													<p class="font-semibold text-ink">{member.fullNameDisplay}</p>
+													<p class="mt-1 text-sm text-muted">
+														{member.email ?? 'No email on file'}
+													</p>
+												</div>
+											</div>
+										</td>
+										<td class="text-muted">{member.ministryName ?? 'Unassigned'}</td>
+										<td>
+											<span class="badge-brand">{member.membershipStatus}</span>
+										</td>
+										<td class="text-muted">{member.phone ?? 'No phone on file'}</td>
+										<td class="text-muted">{member.memberCode}</td>
+										<td>
+											<a href={`/members/${member.id}/qr`}>
+												<Button variant="ghost" size="sm">View QR</Button>
+											</a>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 
-								<div class="min-w-0 flex-1">
-									<div class="flex flex-wrap items-start justify-between gap-3">
-										<div class="min-w-0">
-											<h2
-												class="truncate font-display text-2xl font-semibold text-ink"
-											>
-												{member.fullNameDisplay}
-											</h2>
-											<p class="mt-1 text-sm text-muted">
-												{member.memberCode}
-												{#if member.ministryName}
-													<span class="mx-1">•</span>{member.ministryName}
-												{/if}
-											</p>
+					<div class="mt-6 space-y-4 lg:hidden">
+						{#each visibleMembers as member}
+							<article class="desktop-surface p-5">
+								<div class="flex items-start gap-4">
+									<div class="mobile-avatar shrink-0">
+										{getInitials(member.fullNameDisplay)}
+									</div>
+
+									<div class="min-w-0 flex-1">
+										<div class="flex flex-wrap items-start justify-between gap-3">
+											<div class="min-w-0">
+												<h2 class="truncate font-display text-2xl font-semibold text-ink">
+													{member.fullNameDisplay}
+												</h2>
+												<p class="mt-1 text-sm text-muted">
+													{member.memberCode}
+													{#if member.ministryName}
+														<span class="mx-1">-</span>{member.ministryName}
+													{/if}
+												</p>
+											</div>
+
+											<span class="badge-brand">{member.membershipStatus}</span>
 										</div>
 
-										<span
-											class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong"
-										>
-											{member.membershipStatus}
-										</span>
-									</div>
+										<div class="mt-4 grid gap-2 text-sm text-muted sm:grid-cols-2">
+											<p>{member.email ?? 'No email on file'}</p>
+											<p>{member.phone ?? 'No phone on file'}</p>
+										</div>
 
-									<div
-										class="mt-4 grid gap-2 text-sm text-muted sm:grid-cols-2"
-									>
-										<p>{member.email ?? 'No email on file'}</p>
-										<p>{member.phone ?? 'No phone on file'}</p>
-									</div>
-
-									<div class="mt-5 flex flex-wrap gap-3">
-										<a href={`/members/${member.id}/qr`}>
-											<Button variant="ghost">View QR</Button>
-										</a>
+										<div class="mt-5 flex flex-wrap gap-3">
+											<a href={`/members/${member.id}/qr`}>
+												<Button variant="ghost">View QR</Button>
+											</a>
+										</div>
 									</div>
 								</div>
-							</div>
-						</article>
-					{/each}
+							</article>
+						{/each}
+					</div>
 				{/if}
 			</section>
 		</div>
 
-		{#if data.canCreateMembers}
-			<aside class="panel hidden h-fit rounded-[2rem] p-6 xl:block">
-				<div>
-					<p class="kicker">Create Member</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-					>
-						Add a new church record
-					</h2>
-					<p class="mt-3 text-sm leading-6 text-muted">
-						Keep the entry form available on large screens while mobile stays
-						list-first.
-					</p>
+		<aside class="space-y-6">
+			<section class="section-card">
+				<p class="kicker">Directory Insight</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Status coverage
+				</h2>
+				<div class="mt-6 space-y-3">
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							All members
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{memberCounts.all}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Active
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{memberCounts.active}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Visitors
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{memberCounts.visitor}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Inactive
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{memberCounts.inactive}</p>
+					</div>
 				</div>
+			</section>
 
-				<form class="mt-6 space-y-5" method="POST" action="?/createMember">
-					{@render memberFormFields()}
-				</form>
-			</aside>
-		{/if}
+			<section class="section-card">
+				<p class="kicker">Desktop Workflow</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Keep the list primary
+				</h2>
+				<p class="mt-4 text-sm leading-7 text-muted">
+					Search and filter in place, open the QR route from each row, and use the create
+					member modal only when a new record is needed.
+				</p>
+			</section>
+		</aside>
 	</div>
 
 	{#if data.canCreateMembers}
@@ -398,40 +454,43 @@
 
 	{#if showCreateSheet && data.canCreateMembers}
 		<button
-			class="sheet-backdrop"
+			class="modal-backdrop"
 			type="button"
 			aria-label="Close add member form"
 			onclick={() => (showCreateSheet = false)}
 		></button>
-		<div class="sheet-panel xl:hidden">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="kicker">Create Member</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
+		<div class="modal-shell">
+			<div class="modal-card">
+				<div class="flex items-start justify-between gap-4">
+					<div>
+						<p class="kicker">Create Member</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Add a new church record
+						</h2>
+						<p class="mt-3 text-sm leading-6 text-muted">
+							Create the record in a focused modal, then return to the directory.
+						</p>
+					</div>
+
+					<button
+						class="mobile-header-back"
+						type="button"
+						aria-label="Close add member form"
+						onclick={() => (showCreateSheet = false)}
 					>
-						Add a new church record
-					</h2>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
+						>
+							<path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"></path>
+						</svg>
+					</button>
 				</div>
 
-				<button
-					class="mobile-header-back"
-					type="button"
-					aria-label="Close add member form"
-					onclick={() => (showCreateSheet = false)}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
-					>
-						<path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"></path>
-					</svg>
-				</button>
+				<form class="mt-6 space-y-5" method="POST" action="?/createMember">
+					{@render memberFormFields()}
+				</form>
 			</div>
-
-			<form class="mt-6 space-y-5" method="POST" action="?/createMember">
-				{@render memberFormFields()}
-			</form>
 		</div>
 	{/if}
 </section>

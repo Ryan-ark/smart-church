@@ -19,50 +19,75 @@
 		backHref?: string;
 		showMobileHeader?: boolean;
 	};
+	type NavItem = {
+		label: string;
+		href: string;
+		icon: NavIcon;
+		visible: boolean;
+	};
+	type NavGroup = {
+		label: string;
+		items: NavItem[];
+	};
 
 	let {
 		data,
 		children
 	}: { data: LayoutData; children: import('svelte').Snippet } = $props();
 
-	function getPrimaryNav() {
+	function getPrimaryNav(): NavGroup[] {
 		return [
-			{ label: 'Dashboard', href: '/', icon: 'home' as const, visible: true },
 			{
-				label: 'Members',
-				href: '/members',
-				icon: 'members' as const,
-				visible: data.auth.permissions.view_members
+				label: 'Overview',
+				items: [
+					{ label: 'Dashboard', href: '/', icon: 'home', visible: true }
+				]
 			},
 			{
-				label: 'Attendance',
-				href: '/attendance',
-				icon: 'attendance' as const,
-				visible: data.auth.permissions.view_attendance
+				label: 'Operations',
+				items: [
+					{
+						label: 'Members',
+						href: '/members',
+						icon: 'members',
+						visible: data.auth.permissions.view_members
+					},
+					{
+						label: 'Attendance',
+						href: '/attendance',
+						icon: 'attendance',
+						visible: data.auth.permissions.view_attendance
+					},
+					{
+						label: 'QR Scanner',
+						href: '/scanner',
+						icon: 'scan',
+						visible: data.auth.permissions.scan_qr
+					},
+					{
+						label: 'Live',
+						href: '/live',
+						icon: 'live',
+						visible: data.auth.permissions.view_livestream
+					}
+				]
 			},
 			{
-				label: 'QR Scanner',
-				href: '/scanner',
-				icon: 'scan' as const,
-				visible: data.auth.permissions.scan_qr
-			},
-			{
-				label: 'Live',
-				href: '/live',
-				icon: 'live' as const,
-				visible: data.auth.permissions.view_livestream
-			},
-			{
-				label: 'Roles',
-				href: '/roles',
-				icon: 'roles' as const,
-				visible: data.auth.permissions.view_roles
-			},
-			{
-				label: 'Users',
-				href: '/users',
-				icon: 'users' as const,
-				visible: data.auth.permissions.manage_users
+				label: 'Administration',
+				items: [
+					{
+						label: 'Roles',
+						href: '/roles',
+						icon: 'roles',
+						visible: data.auth.permissions.view_roles
+					},
+					{
+						label: 'Users',
+						href: '/users',
+						icon: 'users',
+						visible: data.auth.permissions.manage_users
+					}
+				]
 			}
 		];
 	}
@@ -114,8 +139,22 @@
 	}
 
 	function getRouteMeta(pathname: string): RouteMeta | null {
-		if (pathname === '/' || pathname === '/login' || pathname === '/scanner') {
+		if (pathname === '/login') {
 			return null;
+		}
+
+		if (pathname === '/') {
+			return {
+				title: 'Dashboard',
+				eyebrow: 'Operations Home'
+			};
+		}
+
+		if (pathname === '/scanner') {
+			return {
+				title: 'QR Scanner',
+				eyebrow: 'Check-in Station'
+			};
 		}
 
 		if (pathname === '/members') {
@@ -245,29 +284,72 @@
 <div class="app-shell">
 	{#if data.auth.isAuthenticated}
 		<aside class="sidebar-shell">
-			<div>
+			<div class="rounded-[1.5rem] bg-brand px-5 py-5 text-white">
+				<p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">
+					Church Workspace
+				</p>
 				<a
-					class="font-display text-2xl font-bold text-ink no-underline"
+					class="mt-3 block font-display text-[1.85rem] font-bold text-white no-underline"
 					href="/"
 				>
 					{appConfig.name}
 				</a>
-				<p class="mt-2 text-sm text-muted">
-					Members, attendance, livestreams, and church administration.
+				<p class="mt-3 text-sm leading-6 text-white/76">
+					Member care, attendance, livestreams, and church administration in one
+					calm operating center.
 				</p>
 			</div>
 
-			<nav class="mt-8 flex flex-col gap-2">
-				{#each getPrimaryNav().filter((item) => item.visible) as item}
-					<a class="sidebar-link" href={item.href}>{item.label}</a>
+			<nav class="mt-8 flex flex-col gap-6">
+				{#each getPrimaryNav() as group}
+					{#if group.items.some((item) => item.visible)}
+						<div>
+							<p class="px-2 text-xs font-semibold uppercase tracking-[0.22em] text-muted">
+								{group.label}
+							</p>
+							<div class="mt-3 flex flex-col gap-2">
+								{#each group.items.filter((item) => item.visible) as item}
+									<a
+										class="sidebar-link"
+										href={item.href}
+										data-active={isRouteActive(item.href, pathname)}
+									>
+										<span
+											class={`flex h-10 w-10 items-center justify-center rounded-full ${
+												isRouteActive(item.href, pathname)
+													? 'bg-brand text-white'
+													: 'bg-canvas text-brand-strong'
+											}`}
+											aria-hidden="true"
+										>
+											<svg
+												viewBox="0 0 24 24"
+												class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
+											>
+												<path
+													d={getIconPath(item.icon)}
+													stroke-linecap="round"
+													stroke-linejoin="round"
+												></path>
+											</svg>
+										</span>
+										<span class="flex-1">{item.label}</span>
+									</a>
+								{/each}
+							</div>
+						</div>
+					{/if}
 				{/each}
 			</nav>
 
-			<div class="mt-auto rounded-panel border border-line/70 bg-white/80 p-4">
-				<p class="text-sm font-semibold text-ink">{data.auth.user?.name}</p>
+			<div class="mt-auto rounded-[1.5rem] border border-line/70 bg-white/88 p-4">
+				<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+					Signed in
+				</p>
+				<p class="mt-3 text-sm font-semibold text-ink">{data.auth.user?.name}</p>
 				<p class="mt-1 text-sm text-muted">{data.auth.role}</p>
 				<form class="mt-4" method="POST" action="/logout">
-					<button class="sidebar-link w-full text-left" type="submit"
+					<button class="sidebar-link w-full justify-start text-left" type="submit"
 						>Logout</button
 					>
 				</form>
@@ -279,17 +361,35 @@
 		{#if data.auth.isAuthenticated}
 			<header class="topbar-shell hidden lg:flex">
 				<div>
-					<p class="kicker">Smart Church Workspace</p>
+					<p class="kicker">{routeMeta?.eyebrow || 'Smart Church Workspace'}</p>
 					<h1 class="mt-2 font-display text-3xl font-semibold text-ink">
-						{appConfig.name}
+						{routeMeta?.title || appConfig.name}
 					</h1>
 				</div>
 
-				<div
-					class="rounded-full border border-line/80 bg-white/80 px-4 py-2 text-sm text-ink"
-				>
-					{data.auth.user?.name}
-					<span class="text-muted">({data.auth.role})</span>
+				<div class="flex items-center gap-3">
+					<button
+						class="inline-flex min-h-11 items-center gap-3 rounded-full border border-line/80 bg-white/85 px-4 py-2 text-sm font-medium text-muted"
+						type="button"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-4 w-4 fill-none stroke-current stroke-[1.8]"
+						>
+							<path
+								d="m21 21-4.35-4.35M10.75 18a7.25 7.25 0 1 1 0-14.5 7.25 7.25 0 0 1 0 14.5Z"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							></path>
+						</svg>
+						<span>Search workspace</span>
+					</button>
+					<div
+						class="rounded-full border border-line/80 bg-white/85 px-4 py-2 text-sm text-ink"
+					>
+						{data.auth.user?.name}
+						<span class="text-muted">({data.auth.role})</span>
+					</div>
 				</div>
 			</header>
 		{/if}

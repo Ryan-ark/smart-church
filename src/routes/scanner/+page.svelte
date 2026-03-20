@@ -23,7 +23,7 @@
 	};
 
 	let videoElement = $state<HTMLVideoElement | null>(null);
-	let barcodeStatus = $state('Preparing the camera…');
+	let barcodeStatus = $state('Preparing the camera...');
 	let supportsBarcodeDetector = $state(false);
 	let manualEntryOpen = $state(false);
 	let qrValue = $state('');
@@ -63,13 +63,11 @@
 				qrValue = detectedCode;
 				hasDetectedCode = true;
 				manualEntryOpen = false;
-				barcodeStatus =
-					'QR captured. Confirm the event and record the attendance.';
+				barcodeStatus = 'QR captured. Confirm the event and record the attendance.';
 				return;
 			}
 		} catch {
-			barcodeStatus =
-				'Camera is active, but QR detection failed. Use the manual field if needed.';
+			barcodeStatus = 'Camera is active, but QR detection failed. Use the manual field if needed.';
 		}
 
 		scanFrameHandle = requestAnimationFrame(runDetectionLoop);
@@ -102,8 +100,7 @@
 			barcodeStatus = 'Point the frame at a member QR code.';
 			scanFrameHandle = requestAnimationFrame(runDetectionLoop);
 		} catch {
-			barcodeStatus =
-				'Camera access was blocked or unavailable. Use manual QR entry instead.';
+			barcodeStatus = 'Camera access was blocked or unavailable. Use manual QR entry instead.';
 		}
 	}
 
@@ -141,266 +138,130 @@
 	});
 </script>
 
-<section class="grid gap-6 xl:grid-cols-[1.08fr_0.92fr]">
-	<div
-		class="scanner-stage overflow-hidden rounded-[2rem] p-5 text-white sm:p-6"
-	>
-		<div class="flex items-start justify-between gap-4">
+<section class="workspace-page">
+	<header class="page-header scanner-stage text-white">
+		<div class="page-header-grid">
 			<div>
-				<p
-					class="text-xs font-semibold uppercase tracking-[0.24em] text-white/60"
-				>
-					QR Scanner
+				<p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/60">
+					Check-in Station
 				</p>
-				<h1
-					class="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl"
-				>
-					Camera-first attendance capture
+				<h1 class="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+					Desktop QR scanner workspace
 				</h1>
-				<p class="mt-4 max-w-xl text-sm leading-7 text-white/72 sm:text-base">
-					Keep the camera dominant. Event selection stays secondary and manual
-					entry stays tucked away until it is actually needed.
+				<p class="mt-4 max-w-3xl text-sm leading-7 text-white/72 sm:text-base">
+					Keep the camera in the center, the selected event visible, and the confirmation controls alongside the live feed.
 				</p>
 			</div>
 
-			{#if data.events.length > 0}
-				<div class="scanner-control-card hidden max-w-[15rem] xl:block">
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-white/55"
-					>
-						Event
-					</p>
-					<p class="mt-2 text-sm leading-6 text-white/82">
-						{data.events.find((event) => event.id === data.selectedEventId)
-							?.title || data.events[0]?.title}
-					</p>
-				</div>
-			{/if}
+			<div class="action-strip">
+				<Button type="button" variant="ghost" class="border-white/15 bg-white/10 text-white hover:bg-white/18" onclick={() => (manualEntryOpen = !manualEntryOpen)}>
+					{manualEntryOpen ? 'Hide manual entry' : 'Paste QR manually'}
+				</Button>
+				{#if hasDetectedCode}
+					<Button type="button" variant="ghost" class="border-white/15 bg-white/10 text-white hover:bg-white/18" onclick={scanNext}>
+						Scan next
+					</Button>
+				{/if}
+			</div>
 		</div>
+	</header>
 
-		{#if !data.canScan}
-			<div class="mt-8">
-				<EmptyState
-					title="Scanner access is restricted"
-					copy="Your current role does not have permission to record QR attendance."
-				/>
-			</div>
-		{:else if data.events.length === 0}
-			<div class="mt-8">
-				<EmptyState
-					title="No active events to scan into"
-					copy="Create an event first so attendance can be recorded against it."
-				/>
-			</div>
-		{:else}
-			<div class="mt-8 space-y-6">
-				<div class="scanner-control-card xl:hidden">
-					<FormField
-						label="Event"
-						forId="eventId-mobile"
-						error={getFormState().intent === 'record-attendance'
-							? getFormState().errors?.eventId?.[0]
-							: undefined}
-					>
-						{#snippet children()}
-							<select
-								id="eventId-mobile"
-								name="eventId-preview"
-								class="w-full rounded-[1.35rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white focus:border-brand-soft focus:ring-brand-soft"
-								disabled
-							>
-								{#each data.events as event}
-									<option
-										value={event.id}
-										selected={(typeof getFormState().form?.eventId === 'string'
-											? String(getFormState().form?.eventId)
-											: data.selectedEventId || data.events[0]?.id) ===
-											event.id}
-									>
-										{event.title}
-									</option>
-								{/each}
-							</select>
-						{/snippet}
-					</FormField>
+	{#if !data.canScan}
+		<EmptyState title="Scanner access is restricted" copy="Your current role does not have permission to record QR attendance." />
+	{:else if data.events.length === 0}
+		<EmptyState title="No active events to scan into" copy="Create an event first so attendance can be recorded against it." />
+	{:else}
+		<div class="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_24rem]">
+			<section class="scanner-stage overflow-hidden rounded-[2rem] p-5 text-white sm:p-6">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/58">
+							Camera feed
+						</p>
+						<p class="mt-2 text-sm text-white/72">{barcodeStatus}</p>
+					</div>
+					{#if supportsBarcodeDetector}
+						<span class="badge-muted border-white/10 bg-white/10 text-white/75">Live camera</span>
+					{/if}
 				</div>
 
-				<div
-					class="relative overflow-hidden rounded-[2rem] border border-white/10 bg-black"
-				>
-					<video
-						bind:this={videoElement}
-						class="h-[26rem] w-full object-cover"
-						muted
-						playsinline
-					></video>
+				<div class="relative mt-6 overflow-hidden rounded-[2rem] border border-white/10 bg-black">
+					<video bind:this={videoElement} class="h-[26rem] w-full object-cover xl:h-[34rem]" muted playsinline></video>
 
 					<div class="absolute inset-0 grid place-items-center px-6 py-10">
 						<div class="scanner-frame"></div>
 					</div>
 
-					<div
-						class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/70 to-transparent px-5 pb-6 pt-16"
-					>
+					<div class="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/70 to-transparent px-5 pb-6 pt-16">
 						<p class="text-center text-sm text-white/80">{barcodeStatus}</p>
 					</div>
 				</div>
+			</section>
 
-				<div class="flex flex-wrap gap-3">
-					<Button
-						type="button"
-						variant="ghost"
-						class="border-white/15 bg-white/10 text-white hover:bg-white/18"
-						onclick={() => (manualEntryOpen = !manualEntryOpen)}
-					>
-						{manualEntryOpen ? 'Hide manual entry' : 'Paste QR manually'}
-					</Button>
-					{#if hasDetectedCode}
-						<Button
-							type="button"
-							variant="ghost"
-							class="border-white/15 bg-white/10 text-white hover:bg-white/18"
-							onclick={scanNext}
-						>
-							Scan next
-						</Button>
-					{/if}
-				</div>
-			</div>
-		{/if}
-	</div>
-
-	<section class="scanner-stage rounded-[2rem] p-5 text-white sm:p-6">
-		<div class="flex items-start justify-between gap-4">
-			<div>
-				<p
-					class="text-xs font-semibold uppercase tracking-[0.22em] text-white/58"
-				>
-					Attendance Entry
-				</p>
-				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight">
-					Confirm the scan
-				</h2>
-			</div>
-
-			{#if supportsBarcodeDetector}
-				<span
-					class="rounded-full border border-white/10 bg-white/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-white/65"
-				>
-					Live camera
-				</span>
-			{/if}
-		</div>
-
-		<form class="mt-6 space-y-5" method="POST" action="?/recordAttendance">
-			{#if getFormState().success}
-				<div
-					class="rounded-[1.7rem] border border-success/20 bg-success/10 p-5 text-white"
-				>
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-white/65"
-					>
-						Attendance Recorded
+			<aside class="space-y-6">
+				<section class="scanner-control-card">
+					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">
+						Selected event
 					</p>
-					<h3 class="mt-3 font-display text-3xl font-semibold">
-						{getFormState().memberName || 'Member recorded'}
-					</h3>
-					<p class="mt-3 text-sm leading-6 text-white/78">
-						{getFormState().message}
-					</p>
-					<div class="mt-5">
-						<Button
-							type="button"
-							class="bg-white text-brand-strong hover:bg-white/92"
-							onclick={scanNext}
-						>
-							Scan next
-						</Button>
-					</div>
-				</div>
-			{:else}
-				{#if getFormState().message}
-					<div
-						class="rounded-[1.4rem] border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-white"
-					>
-						{getFormState().message}
-					</div>
-				{/if}
-
-				<div class="scanner-control-card space-y-5">
-					<FormField
-						label="Event"
-						forId="eventId"
-						error={getFormState().intent === 'record-attendance'
-							? getFormState().errors?.eventId?.[0]
-							: undefined}
-					>
-						{#snippet children()}
-							<select
-								id="eventId"
-								name="eventId"
-								class="w-full rounded-[1.35rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white focus:border-brand-soft focus:ring-brand-soft"
-							>
-								{#each data.events as event}
-									<option
-										value={event.id}
-										selected={(typeof getFormState().form?.eventId === 'string'
-											? String(getFormState().form?.eventId)
-											: data.selectedEventId || data.events[0]?.id) ===
-											event.id}
-									>
-										{event.title} - {new Date(event.eventDate).toLocaleString()}
-									</option>
-								{/each}
-							</select>
-						{/snippet}
-					</FormField>
-
-					{#if manualEntryOpen}
-						<FormField
-							label="QR value"
-							forId="qrValue"
-							error={getFormState().intent === 'record-attendance'
-								? getFormState().errors?.qrValue?.[0]
-								: undefined}
-							hint="Paste the QR payload only if the camera cannot capture it."
-						>
+					<form class="mt-4 space-y-5" method="POST" action="?/recordAttendance">
+						<FormField label="Event" forId="eventId" error={getFormState().intent === 'record-attendance' ? getFormState().errors?.eventId?.[0] : undefined}>
 							{#snippet children()}
-								<input
-									id="qrValue"
-									name="qrValue"
-									class="w-full rounded-[1.35rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white placeholder:text-white/40 focus:border-brand-soft focus:ring-brand-soft"
-									bind:value={qrValue}
-									placeholder="smart-church://member/..."
-									required
-								/>
+								<select id="eventId" name="eventId" class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white focus:border-brand-soft focus:ring-brand-soft">
+									{#each data.events as event}
+										<option value={event.id} selected={(typeof getFormState().form?.eventId === 'string' ? String(getFormState().form?.eventId) : data.selectedEventId || data.events[0]?.id) === event.id}>
+											{event.title} - {new Date(event.eventDate).toLocaleString()}
+										</option>
+									{/each}
+								</select>
 							{/snippet}
 						</FormField>
-					{:else}
-						<div
-							class="rounded-[1.4rem] border border-white/10 bg-white/6 px-4 py-4"
-						>
-							<p
-								class="text-xs font-semibold uppercase tracking-[0.16em] text-white/55"
-							>
-								Detected QR
-							</p>
-							<p class="mt-3 break-all text-sm leading-6 text-white/80">
-								{qrValue || 'Waiting for camera capture…'}
-							</p>
-						</div>
-						<input type="hidden" name="qrValue" value={qrValue} />
-					{/if}
-				</div>
 
-				<Button
-					type="submit"
-					block
-					class="bg-white text-brand-strong hover:bg-white/92"
-				>
-					Record attendance
-				</Button>
-			{/if}
-		</form>
-	</section>
+						{#if getFormState().success}
+							<div class="rounded-[1.5rem] border border-success/20 bg-success/10 p-5 text-white">
+								<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">Attendance recorded</p>
+								<h2 class="mt-3 font-display text-3xl font-semibold">{getFormState().memberName || 'Member recorded'}</h2>
+								<p class="mt-3 text-sm leading-6 text-white/78">{getFormState().message}</p>
+								<div class="mt-5">
+									<Button type="button" class="bg-white text-brand-strong hover:bg-white/92" onclick={scanNext}>Scan next</Button>
+								</div>
+							</div>
+						{:else}
+							{#if getFormState().message}
+								<div class="rounded-[1.35rem] border border-danger/20 bg-danger/10 px-4 py-3 text-sm text-white">
+									{getFormState().message}
+								</div>
+							{/if}
+
+							{#if manualEntryOpen}
+								<FormField label="QR value" forId="qrValue" error={getFormState().intent === 'record-attendance' ? getFormState().errors?.qrValue?.[0] : undefined} hint="Paste the QR payload only if the camera cannot capture it.">
+									{#snippet children()}
+										<input id="qrValue" name="qrValue" class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white placeholder:text-white/40 focus:border-brand-soft focus:ring-brand-soft" bind:value={qrValue} placeholder="smart-church://member/..." required />
+									{/snippet}
+								</FormField>
+							{:else}
+								<div class="rounded-[1.35rem] border border-white/10 bg-white/6 px-4 py-4">
+									<p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">Detected QR</p>
+									<p class="mt-3 break-all text-sm leading-6 text-white/80">{qrValue || 'Waiting for camera capture...'}</p>
+								</div>
+								<input type="hidden" name="qrValue" value={qrValue} />
+							{/if}
+
+							<Button type="submit" block class="bg-white text-brand-strong hover:bg-white/92">Record attendance</Button>
+						{/if}
+					</form>
+				</section>
+
+				<section class="scanner-control-card">
+					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/55">
+						Operator notes
+					</p>
+					<div class="mt-4 space-y-3 text-sm leading-6 text-white/75">
+						<p>Keep the event selected before scanning the next attendee.</p>
+						<p>Use manual QR entry if the camera or browser detector is unavailable.</p>
+						<p>Leave this panel open to confirm each result without hiding the camera.</p>
+					</div>
+				</section>
+			</aside>
+		</div>
+	{/if}
 </section>

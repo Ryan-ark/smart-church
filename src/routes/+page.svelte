@@ -77,254 +77,256 @@
 				: null
 		].filter(Boolean) as { label: string; href: string; copy: string }[]
 	);
+
+	const todaySnapshot = $derived([
+		{
+			label: 'Today attendance',
+			value: data.summary.attendanceToday,
+			copy: 'Records already captured across current church events.'
+		},
+		{
+			label: 'Members',
+			value: data.summary.totalMembers,
+			copy: 'Directory records available for attendance and care follow-up.'
+		},
+		{
+			label: 'Live rooms',
+			value: data.summary.activeLivestream,
+			copy: 'Broadcast sessions active for the congregation right now.'
+		},
+		{
+			label: 'Upcoming events',
+			value: data.summary.upcomingEvents.length,
+			copy: 'Services and ministry activities scheduled next.'
+		}
+	]);
 </script>
 
-<section class="space-y-6">
-	<div class="dashboard-mobile-hero rounded-[2rem] p-6 text-white sm:p-8">
-		<div class="flex items-start justify-between gap-4">
+<section class="workspace-page">
+	<header class="page-header dashboard-mobile-hero text-white">
+		<div class="page-header-grid">
 			<div>
-				<p
-					class="text-xs font-semibold uppercase tracking-[0.24em] text-white/78"
-				>
+				<p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">
 					{getGreeting()}
 				</p>
-				<h1
-					class="mt-3 max-w-xl font-display text-4xl font-semibold tracking-tight sm:text-5xl"
-				>
-					{data.auth.user?.name?.split(' ')[0] || 'Team'}, ministry operations
-					stay close at hand.
+				<h1 class="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+					{data.auth.user?.name?.split(' ')[0] || 'Team'}, keep church operations moving.
 				</h1>
+				<p class="mt-4 max-w-2xl text-sm leading-7 text-white/76 sm:text-base">
+					Use the dashboard as the desktop home for attendance, scanner readiness,
+					member care, and live service oversight.
+				</p>
 			</div>
 
-			{#if data.auth.permissions.view_livestream}
-				<a href="/live">
-					<Button
-						variant="ghost"
-						class="border-white/25 bg-white/12 text-white hover:bg-white/18"
-					>
-						Go live
+			<div class="action-strip">
+				<a href={featuredCard.href}>
+					<Button class="bg-white text-brand-strong hover:bg-white/94">
+						{featuredCard.cta}
 					</Button>
 				</a>
-			{/if}
-		</div>
-
-		<div class="mobile-search-bar mt-6 border-white/20 bg-white/14 text-white">
-			<svg
-				viewBox="0 0 24 24"
-				class="h-5 w-5 shrink-0 fill-none stroke-current stroke-[1.8] text-white/75"
-			>
-				<path
-					d="m21 21-4.35-4.35M10.75 18a7.25 7.25 0 1 1 0-14.5 7.25 7.25 0 0 1 0 14.5Z"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				></path>
-			</svg>
-			<input
-				aria-label="Quick search"
-				placeholder="Search for members, attendance, or live rooms"
-				readonly
-				value=""
-				class="placeholder:text-white/72 text-white"
-			/>
-		</div>
-
-		<div class="mt-6 flex flex-wrap gap-3">
-			<span class="mobile-stat-chip">Members {data.summary.totalMembers}</span>
-			<span class="mobile-stat-chip"
-				>Attendance today {data.summary.attendanceToday}</span
-			>
-			<span class="mobile-stat-chip"
-				>Live now {data.summary.activeLivestream}</span
-			>
-		</div>
-	</div>
-
-	<div class="grid gap-6 lg:grid-cols-[1.18fr_0.82fr]">
-		<section
-			class="dashboard-feature-card rounded-[2rem] p-6 text-white sm:p-8"
-		>
-			<p
-				class="text-xs font-semibold uppercase tracking-[0.22em] text-white/62"
-			>
-				{featuredCard.eyebrow}
-			</p>
-			<h2
-				class="mt-4 font-display text-3xl font-semibold tracking-tight sm:text-[2.5rem]"
-			>
-				{featuredCard.title}
-			</h2>
-			<p class="mt-4 max-w-xl text-sm leading-7 text-white/74 sm:text-base">
-				{featuredCard.copy}
-			</p>
-
-			<div class="mt-8 flex flex-wrap gap-3">
-				<a href={featuredCard.href}>
-					<Button class="bg-white text-brand-strong hover:bg-white/92"
-						>{featuredCard.cta}</Button
-					>
-				</a>
-				{#if data.auth.permissions.view_members}
-					<a href="/members">
+				{#if data.auth.permissions.scan_qr}
+					<a href="/scanner">
 						<Button
 							variant="ghost"
-							class="border-white/20 bg-white/12 text-white hover:bg-white/18"
+							class="border-white/20 bg-white/10 text-white hover:bg-white/16"
 						>
-							View members
+							Open scanner
 						</Button>
 					</a>
 				{/if}
 			</div>
-		</section>
+		</div>
 
-		<section class="panel rounded-[2rem] p-6 sm:p-8">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="kicker">Quick Actions</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-					>
-						Start the next task
-					</h2>
+		<div class="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+			{#each todaySnapshot as item}
+				<div class="rounded-[1.4rem] border border-white/14 bg-white/10 px-4 py-4">
+					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/62">
+						{item.label}
+					</p>
+					<p class="mt-3 font-display text-4xl font-semibold text-white">
+						{item.value}
+					</p>
+					<p class="mt-2 text-sm leading-6 text-white/72">{item.copy}</p>
 				</div>
-				<span class="mobile-header-chip hidden sm:inline-flex"
-					>{data.auth.role}</span
-				>
-			</div>
+			{/each}
+		</div>
+	</header>
 
-			<div class="dashboard-quick-grid mt-6">
-				{#each quickActions as action}
-					<a
-						class="rounded-[1.5rem] border border-line/80 bg-white px-4 py-5 text-ink no-underline shadow-sm transition hover:-translate-y-0.5 hover:border-brand/25"
-						href={action.href}
-					>
-						<p class="font-semibold">{action.label}</p>
-						<p class="mt-2 text-sm text-muted">{action.copy}</p>
-					</a>
-				{/each}
-			</div>
-		</section>
-	</div>
+	<div class="workspace-grid">
+		<div class="space-y-6">
+			<section class="section-card">
+				<div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+					<div>
+						<p class="kicker">{featuredCard.eyebrow}</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+							{featuredCard.title}
+						</h2>
+						<p class="mt-4 max-w-2xl text-sm leading-7 text-muted sm:text-base">
+							{featuredCard.copy}
+						</p>
+					</div>
 
-	<div class="grid gap-6 lg:grid-cols-[0.94fr_1.06fr]">
-		<section class="panel rounded-[2rem] p-6 sm:p-8">
-			<div class="flex items-center justify-between gap-4">
-				<div>
-					<p class="kicker">Snapshot</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-					>
-						Today at a glance
-					</h2>
+					<span class="badge-muted">{data.auth.role}</span>
 				</div>
-			</div>
+			</section>
 
-			<div class="mt-6 grid gap-3 sm:grid-cols-2">
-				<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-muted"
-					>
-						Directory
-					</p>
-					<p class="mt-3 font-display text-4xl font-semibold text-ink">
-						{data.summary.totalMembers}
-					</p>
-					<p class="mt-2 text-sm text-muted">
-						Total member records available for check-in.
-					</p>
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Action Queue</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Start the next church task
+						</h2>
+					</div>
 				</div>
-				<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-muted"
-					>
-						Attendance
-					</p>
-					<p class="mt-3 font-display text-4xl font-semibold text-ink">
-						{data.summary.attendanceToday}
-					</p>
-					<p class="mt-2 text-sm text-muted">
-						Records already captured for active events.
-					</p>
-				</div>
-				<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-muted"
-					>
-						Live
-					</p>
-					<p class="mt-3 font-display text-4xl font-semibold text-ink">
-						{data.summary.activeLivestream}
-					</p>
-					<p class="mt-2 text-sm text-muted">
-						Current broadcast rooms available to the church.
-					</p>
-				</div>
-				<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-					<p
-						class="text-xs font-semibold uppercase tracking-[0.18em] text-muted"
-					>
-						Upcoming
-					</p>
-					<p class="mt-3 font-display text-4xl font-semibold text-ink">
-						{data.summary.upcomingEvents.length}
-					</p>
-					<p class="mt-2 text-sm text-muted">
-						Scheduled services and activities coming next.
-					</p>
-				</div>
-			</div>
-		</section>
 
-		<section class="panel rounded-[2rem] p-6 sm:p-8">
-			<div class="flex items-center justify-between gap-4">
-				<div>
-					<p class="kicker">Upcoming Events</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-					>
-						Next scheduled services
-					</h2>
-				</div>
-				<a class="text-sm font-semibold no-underline" href="/attendance"
-					>Attendance</a
-				>
-			</div>
-
-			{#if data.summary.upcomingEvents.length === 0}
-				<p
-					class="mt-6 rounded-[1.5rem] border border-dashed border-line bg-canvas/70 px-4 py-6 text-sm text-muted"
-				>
-					No church events have been scheduled yet. The attendance hub is ready
-					once your next service is added.
-				</p>
-			{:else}
-				<div class="mt-6 space-y-4">
-					{#each data.summary.upcomingEvents.slice(0, 3) as event}
+				<div class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+					{#each quickActions as action}
 						<a
-							class="mobile-list-card block no-underline transition hover:-translate-y-0.5 hover:border-brand/20"
-							href="/attendance"
+							class="desktop-surface block px-4 py-5 text-ink no-underline transition hover:-translate-y-0.5"
+							href={action.href}
 						>
-							<div class="flex items-start justify-between gap-3">
-								<div>
-									<h3 class="font-display text-2xl font-semibold text-ink">
-										{event.title}
-									</h3>
-									<p class="mt-2 text-sm leading-6 text-muted">
-										{event.description || 'No description yet.'}
-									</p>
-								</div>
-								<span
-									class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong"
-								>
-									{event.eventType.replace('_', ' ')}
-								</span>
-							</div>
-							<p class="mt-4 text-sm text-muted">
-								{formatDate(event.eventDate)}
-							</p>
+							<p class="font-semibold">{action.label}</p>
+							<p class="mt-2 text-sm leading-6 text-muted">{action.copy}</p>
 						</a>
 					{/each}
 				</div>
-			{/if}
-		</section>
+			</section>
+
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Upcoming Events</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Next scheduled services
+						</h2>
+					</div>
+					<a class="text-sm font-semibold no-underline" href="/attendance">
+						Open attendance
+					</a>
+				</div>
+
+				{#if data.summary.upcomingEvents.length === 0}
+					<div class="mt-6">
+						<p class="rounded-[1.4rem] border border-dashed border-line bg-canvas/80 px-5 py-6 text-sm text-muted">
+							No church events have been scheduled yet. Create the next service in the attendance
+							workspace to prepare QR and manual check-in.
+						</p>
+					</div>
+				{:else}
+					<div class="mt-6 space-y-4">
+						{#each data.summary.upcomingEvents.slice(0, 4) as event}
+							<a
+								class="desktop-surface block p-5 text-ink no-underline transition hover:-translate-y-0.5"
+								href="/attendance"
+							>
+								<div class="flex flex-wrap items-start justify-between gap-3">
+									<div class="min-w-0 flex-1">
+										<h3 class="font-display text-2xl font-semibold text-ink">
+											{event.title}
+										</h3>
+										<p class="mt-2 text-sm leading-6 text-muted">
+											{event.description || 'No event description has been added yet.'}
+										</p>
+									</div>
+									<span class="badge-brand">{event.eventType.replace('_', ' ')}</span>
+								</div>
+								<p class="mt-4 text-sm text-muted">{formatDate(event.eventDate)}</p>
+							</a>
+						{/each}
+					</div>
+				{/if}
+			</section>
+
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Attendance Activity</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Today&apos;s operating context
+						</h2>
+					</div>
+				</div>
+
+				<div class="mt-6 grid gap-4 md:grid-cols-3">
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Scanner readiness
+						</p>
+						<p class="mt-3 text-sm leading-7 text-muted">
+							QR check-in remains one click away for desk and entry volunteers.
+						</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Attendance movement
+						</p>
+						<p class="mt-3 text-sm leading-7 text-muted">
+							{data.summary.attendanceToday} attendance records have already been captured today.
+						</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Live support
+						</p>
+						<p class="mt-3 text-sm leading-7 text-muted">
+							{data.summary.activeLivestream > 0
+								? 'A livestream is currently active and available for broadcast oversight.'
+								: 'No livestream is active right now. The live workspace is ready for the next service.'}
+						</p>
+					</div>
+				</div>
+			</section>
+		</div>
+
+		<aside class="space-y-6">
+			<section class="section-card">
+				<p class="kicker">Summary</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					At a glance
+				</h2>
+				<div class="mt-6 space-y-3">
+					{#each todaySnapshot as item}
+						<div class="metric-card">
+							<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+								{item.label}
+							</p>
+							<p class="mt-2 font-display text-3xl font-semibold text-ink">{item.value}</p>
+						</div>
+					{/each}
+				</div>
+			</section>
+
+			<section class="section-card">
+				<p class="kicker">Quick Links</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Operational shortcuts
+				</h2>
+				<div class="mt-6 space-y-3">
+					<a class="aside-card block text-ink no-underline" href="/attendance">
+						<p class="font-semibold">Attendance workspace</p>
+						<p class="mt-2 text-sm leading-6 text-muted">
+							Review events, logs, and the latest check-in activity.
+						</p>
+					</a>
+					{#if data.auth.permissions.view_members}
+						<a class="aside-card block text-ink no-underline" href="/members">
+							<p class="font-semibold">Member directory</p>
+							<p class="mt-2 text-sm leading-6 text-muted">
+								Search members, open QR cards, and review directory coverage.
+							</p>
+						</a>
+					{/if}
+					{#if data.auth.permissions.view_livestream}
+						<a class="aside-card block text-ink no-underline" href="/live">
+							<p class="font-semibold">Livestream hub</p>
+							<p class="mt-2 text-sm leading-6 text-muted">
+								Monitor the current service stream and supporting context panels.
+							</p>
+						</a>
+					{/if}
+				</div>
+			</section>
+		</aside>
 	</div>
 </section>

@@ -14,149 +14,163 @@
 	}
 </script>
 
-<section class="space-y-6">
-	<div class="panel p-6 sm:p-8">
-		<p class="kicker">Event</p>
-		<h1 class="page-title mt-3">{data.event.title}</h1>
-		<p class="page-copy mt-4">
-			{data.event.description ||
-				'No description has been added for this event yet.'}
-		</p>
+<section class="workspace-page">
+	<header class="page-header">
+		<div class="page-header-grid">
+			<div>
+				<p class="kicker">Event Roster</p>
+				<h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">
+					{data.event.title}
+				</h1>
+				<p class="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+					{data.event.description ||
+						'No description has been added for this event yet.'}
+				</p>
+			</div>
 
-		<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-			<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-					Event date
-				</p>
-				<p class="mt-2 text-sm text-ink">{formatDate(data.event.eventDate)}</p>
-			</div>
-			<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-					Event type
-				</p>
-				<p class="mt-2 text-sm text-ink">{data.event.eventType}</p>
-			</div>
-			<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-					Attendance mode
-				</p>
-				<p class="mt-2 text-sm text-ink">{data.event.attendanceMode}</p>
-			</div>
-			<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-				<p class="text-xs font-semibold uppercase tracking-[0.16em] text-muted">
-					Total attendance
-				</p>
-				<p class="mt-2 text-sm text-ink">{data.summary.total}</p>
+			<div class="action-strip">
+				{#if data.canScanQr}
+					<a href={`/scanner?eventId=${data.event.id}`}>
+						<Button>Open scanner</Button>
+					</a>
+				{/if}
+				{#if data.canManageAttendance}
+					<a href={`/attendance/manual?eventId=${data.event.id}`}>
+						<Button variant="secondary">Manual attendance</Button>
+					</a>
+					<a href={`/attendance/events/${data.event.id}/edit`}>
+						<Button variant="ghost">Edit event</Button>
+					</a>
+				{/if}
 			</div>
 		</div>
+	</header>
 
-		{#if data.event.location}
-			<p class="mt-4 text-sm text-muted">Location: {data.event.location}</p>
-		{/if}
+	<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+		<div class="space-y-6">
+			<section class="section-card">
+				<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Event date
+						</p>
+						<p class="mt-3 text-sm leading-7 text-ink">{formatDate(data.event.eventDate)}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Event type
+						</p>
+						<p class="mt-3 text-sm leading-7 text-ink">{data.event.eventType.replace('_', ' ')}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Attendance mode
+						</p>
+						<p class="mt-3 text-sm leading-7 text-ink">
+							{data.event.attendanceMode.replaceAll('_', ' ')}
+						</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Location
+						</p>
+						<p class="mt-3 text-sm leading-7 text-ink">
+							{data.event.location || 'No location specified'}
+						</p>
+					</div>
+				</div>
+			</section>
 
-		<div class="mt-6 flex flex-wrap gap-3">
-			{#if data.canScanQr}
-				<a href={`/scanner?eventId=${data.event.id}`}>
-					<Button>Open scanner</Button>
-				</a>
-			{/if}
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Roster</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Event attendance roster
+						</h2>
+					</div>
+					<span class="badge-muted">{data.roster.length} entries</span>
+				</div>
 
-			{#if data.canManageAttendance}
-				<a href={`/attendance/manual?eventId=${data.event.id}`}>
-					<Button variant="secondary">Add manual attendance</Button>
-				</a>
-				<a href={`/attendance/events/${data.event.id}/edit`}>
-					<Button variant="ghost">Edit event</Button>
-				</a>
-			{/if}
+				{#if data.roster.length === 0}
+					<div class="mt-6">
+						<EmptyState
+							title="No attendance recorded yet"
+							copy="QR scans and manual attendance entries for this event will appear here."
+						/>
+					</div>
+				{:else}
+					<div class="data-table-wrap mt-6">
+						<table class="data-table">
+							<thead>
+								<tr>
+									<th>Member</th>
+									<th>Membership</th>
+									<th>Status</th>
+									<th>Source</th>
+									<th>Recorded</th>
+									<th>Notes</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.roster as record}
+									<tr>
+										<td>
+											<p class="font-semibold text-ink">{record.memberName}</p>
+											<p class="mt-1 text-sm text-muted">{record.memberCode}</p>
+										</td>
+										<td class="text-muted">{record.memberStatus}</td>
+										<td>
+											<span class="badge-brand">{record.status}</span>
+										</td>
+										<td class="text-muted">{record.source.replace('_', ' ')}</td>
+										<td class="text-muted">{formatDate(record.scannedAt)}</td>
+										<td class="text-muted">{record.notes || 'No notes'}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</section>
 		</div>
-	</div>
 
-	<div class="grid gap-6 xl:grid-cols-[0.34fr_0.66fr]">
-		<div class="panel p-6 sm:p-8">
-			<p class="kicker">Summary</p>
-			<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
-				Status overview
-			</h2>
-			<div class="mt-6 space-y-4">
-				<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-					<p class="text-sm text-muted">Present</p>
-					<p class="mt-2 font-display text-4xl font-semibold text-ink">
-						{data.summary.present}
-					</p>
+		<aside class="space-y-6">
+			<section class="section-card">
+				<p class="kicker">Attendance Summary</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Status overview
+				</h2>
+				<div class="mt-6 space-y-3">
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Present</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{data.summary.present}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Late</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{data.summary.late}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Absent</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{data.summary.absent}</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Total</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">{data.summary.total}</p>
+					</div>
 				</div>
-				<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-					<p class="text-sm text-muted">Late</p>
-					<p class="mt-2 font-display text-4xl font-semibold text-ink">
-						{data.summary.late}
-					</p>
-				</div>
-				<div class="rounded-[1.5rem] border border-line bg-white/90 p-4">
-					<p class="text-sm text-muted">Absent</p>
-					<p class="mt-2 font-display text-4xl font-semibold text-ink">
-						{data.summary.absent}
-					</p>
-				</div>
-			</div>
-		</div>
+			</section>
 
-		<div class="panel p-6 sm:p-8">
-			<div class="flex items-center justify-between gap-4">
-				<div>
-					<p class="kicker">Roster</p>
-					<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
-						Event attendance roster
-					</h2>
-				</div>
-				<p class="text-sm text-muted">{data.roster.length} entry(ies)</p>
-			</div>
-
-			{#if data.roster.length === 0}
-				<div class="mt-6">
-					<EmptyState
-						title="No attendance recorded yet"
-						copy="QR scans and manual attendance entries for this event will appear here."
-					/>
-				</div>
-			{:else}
-				<div class="mt-6 space-y-4">
-					{#each data.roster as record}
-						<div class="rounded-[1.75rem] border border-line bg-white/90 p-5">
-							<div class="flex flex-wrap items-start justify-between gap-4">
-								<div>
-									<h3 class="font-display text-2xl font-semibold text-ink">
-										{record.memberName}
-									</h3>
-									<p class="mt-1 text-sm text-muted">
-										{record.memberCode} - {record.memberStatus}
-									</p>
-								</div>
-								<div
-									class="flex flex-wrap gap-2 text-xs font-semibold uppercase tracking-[0.16em]"
-								>
-									<span
-										class="rounded-full bg-brand-soft px-3 py-1 text-brand-strong"
-									>
-										{record.status}
-									</span>
-									<span
-										class="rounded-full bg-white px-3 py-1 text-muted ring-1 ring-line"
-									>
-										{record.source.replace('_', ' ')}
-									</span>
-								</div>
-							</div>
-
-							<p class="mt-4 text-sm text-muted">
-								{formatDate(record.scannedAt)}
-							</p>
-							{#if record.notes}
-								<p class="mt-3 text-sm text-muted">{record.notes}</p>
-							{/if}
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</div>
+			<section class="section-card">
+				<p class="kicker">Operator Notes</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Live event use
+				</h2>
+				<p class="mt-4 text-sm leading-7 text-muted">
+					Keep this page open during the service to monitor the roster while scanner and manual
+					actions remain available from the top action row.
+				</p>
+			</section>
+		</aside>
 	</div>
 </section>

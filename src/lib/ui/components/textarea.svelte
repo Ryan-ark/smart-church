@@ -10,10 +10,10 @@
 </script>
 
 <label class="flex flex-col gap-2 text-sm font-medium text-ink" for={id}>
-	<span>{label}</span>
+	<span class="text-[0.95rem]">{label}</span>
 	<textarea
 		{id}
-		class={`min-h-32 w-full rounded-[1.5rem] border px-4 py-3.5 text-sm shadow-sm transition focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
+		class={`min-h-32 w-full rounded-[1.25rem] border px-4 py-3.5 text-sm shadow-sm transition placeholder:text-muted focus:border-brand focus:ring-brand ${error ? 'border-danger/70 focus:border-danger focus:ring-danger' : 'border-line bg-white'} ${className}`}
 		{...rest}
 	></textarea>
 	{#if error}

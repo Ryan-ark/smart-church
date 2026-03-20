@@ -23,9 +23,14 @@
 				transparent 34%
 			),
 			radial-gradient(
-				circle at bottom right,
-				hsl(var(--color-brand-soft) / 0.38),
-				transparent 28%
+				circle at 85% 20%,
+				hsl(var(--color-brand-soft) / 0.3),
+				transparent 22%
+			),
+			linear-gradient(
+				180deg,
+				hsl(var(--color-canvas)) 0%,
+				hsl(var(--color-canvas-strong) / 0.78) 100%
 			);
 		min-height: 100vh;
 	}
@@ -41,35 +46,51 @@
 
 @layer components {
 	.app-shell {
-		@apply mx-auto flex min-h-screen max-w-[88rem] gap-6 px-4 pb-6 pt-4 sm:px-6 lg:px-8 lg:py-6;
+		@apply mx-auto flex min-h-screen w-full max-w-[110rem] gap-4 px-4 pb-6 pt-4 sm:px-6 lg:gap-6 lg:px-8 lg:py-6;
 		padding-left: calc(1rem + var(--safe-area-left));
 		padding-right: calc(1rem + var(--safe-area-right));
 		padding-top: calc(0.75rem + var(--safe-area-top));
 	}
 
 	.main-shell {
-		@apply flex min-h-screen flex-1 flex-col;
+		@apply flex min-h-screen min-w-0 flex-1 flex-col;
 	}
 
 	.sidebar-shell {
-		@apply sticky top-6 hidden w-72 flex-col rounded-panel border p-6 shadow-panel backdrop-blur lg:flex;
+		@apply sticky top-6 hidden flex-col border p-6 shadow-panel backdrop-blur lg:flex;
+		width: var(--sidebar-width);
 		height: calc(100vh - 3rem);
-		border-color: hsl(var(--color-line) / 0.7);
-		background-color: hsl(var(--color-surface) / 0.9);
+		border-color: hsl(var(--color-line) / 0.72);
+		background:
+			linear-gradient(
+				180deg,
+				hsl(var(--color-surface) / 0.96) 0%,
+				hsl(var(--color-surface-muted) / 0.92) 100%
+			);
+		border-radius: var(--radius-shell);
 	}
 
 	.topbar-shell {
-		@apply mb-8 flex flex-col gap-5 rounded-panel border px-5 py-5 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-6;
+		@apply sticky top-4 z-20 mb-8 hidden items-center justify-between gap-5 border px-5 py-4 backdrop-blur lg:flex;
+		min-height: var(--topbar-height);
 		border-color: hsl(var(--color-line) / 0.7);
-		background-color: hsl(var(--color-surface) / 0.8);
+		background-color: hsl(var(--color-surface) / 0.82);
+		border-radius: 1.6rem;
+		box-shadow: var(--shadow-soft);
 	}
 
 	.sidebar-link {
-		@apply rounded-2xl border border-transparent px-4 py-3 text-sm font-semibold text-ink no-underline transition hover:border-brand;
+		@apply flex items-center gap-3 rounded-[1.2rem] border border-transparent px-4 py-3 text-sm font-semibold text-ink no-underline transition;
 	}
 
 	.sidebar-link:hover {
-		background-color: hsl(var(--color-brand-soft) / 0.2);
+		background-color: hsl(var(--color-brand-soft) / 0.18);
+		border-color: hsl(var(--color-brand) / 0.16);
+	}
+
+	.sidebar-link[data-active='true'] {
+		background-color: hsl(var(--color-brand-soft) / 0.22);
+		border-color: hsl(var(--color-brand) / 0.16);
 	}
 
 	.mobile-bottom-nav {
@@ -120,6 +141,14 @@
 		background-color: hsl(var(--color-surface) / 0.95);
 	}
 
+	.desktop-surface {
+		@apply border backdrop-blur;
+		border-color: hsl(var(--color-line) / 0.72);
+		background-color: hsl(var(--color-surface) / 0.93);
+		border-radius: 1.55rem;
+		box-shadow: var(--shadow-soft);
+	}
+
 	.kicker {
 		@apply text-xs font-semibold uppercase tracking-[0.24em] text-brand-strong;
 	}
@@ -139,6 +168,125 @@
 	.route-content {
 		@apply flex-1 pb-28 lg:pb-0;
 		padding-bottom: calc(7.5rem + var(--safe-area-bottom));
+	}
+
+	.workspace-page {
+		@apply mx-auto w-full max-w-[var(--page-max-width)] space-y-6;
+	}
+
+	.workspace-page--narrow {
+		@apply max-w-[var(--page-narrow-width)];
+	}
+
+	.page-header {
+		@apply desktop-surface px-6 py-6 sm:px-7 sm:py-7;
+	}
+
+	.page-header-grid {
+		@apply flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between;
+	}
+
+	.utility-toolbar {
+		@apply desktop-surface flex flex-col gap-4 px-5 py-5 lg:flex-row lg:items-end lg:justify-between;
+	}
+
+	.utility-toolbar-grid {
+		@apply grid gap-3 md:grid-cols-2 xl:grid-cols-4;
+	}
+
+	.workspace-grid {
+		@apply grid gap-6 xl:grid-cols-[minmax(0,1.55fr)_21rem];
+	}
+
+	.workspace-grid--attendance {
+		@apply grid gap-6 xl:grid-cols-[18rem_minmax(0,1fr)_18rem];
+	}
+
+	.section-card {
+		@apply desktop-surface p-6 sm:p-7;
+	}
+
+	.metric-card {
+		@apply desktop-surface p-5;
+	}
+
+	.aside-card {
+		@apply desktop-surface p-5;
+	}
+
+	.badge {
+		@apply inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em];
+	}
+
+	.badge-brand {
+		@apply badge text-brand-strong;
+		background-color: hsl(var(--color-brand-soft) / 0.88);
+	}
+
+	.badge-muted {
+		@apply badge text-muted;
+		background-color: hsl(var(--color-surface-muted));
+		box-shadow: inset 0 0 0 1px hsl(var(--color-line) / 0.92);
+	}
+
+	.status-dot {
+		@apply inline-flex h-2.5 w-2.5 rounded-full;
+	}
+
+	.action-strip {
+		@apply flex flex-wrap gap-3;
+	}
+
+	.data-table-wrap {
+		@apply overflow-x-auto;
+	}
+
+	.data-table {
+		@apply min-w-full border-separate border-spacing-0;
+	}
+
+	.data-table thead th {
+		@apply border-b px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.18em] text-muted;
+		border-color: hsl(var(--color-line) / 0.88);
+	}
+
+	.data-table tbody tr {
+		@apply transition;
+	}
+
+	.data-table tbody tr:hover {
+		background-color: hsl(var(--color-brand-soft) / 0.14);
+	}
+
+	.data-table tbody td {
+		@apply border-b px-4 py-4 align-top text-sm text-ink;
+		border-color: hsl(var(--color-line) / 0.7);
+		min-height: var(--table-row-height);
+	}
+
+	.data-table tbody tr:last-child td {
+		border-bottom-width: 0;
+	}
+
+	.modal-backdrop {
+		@apply fixed inset-0 z-40;
+		background-color: hsl(var(--color-ink) / 0.44);
+		backdrop-filter: blur(6px);
+	}
+
+	.modal-shell {
+		@apply fixed inset-0 z-50 flex items-start justify-center overflow-y-auto px-4 py-8 sm:px-6 sm:py-12;
+	}
+
+	.modal-card {
+		@apply w-full max-w-2xl border bg-white p-6 sm:p-7;
+		border-color: hsl(var(--color-line) / 0.75);
+		border-radius: 1.6rem;
+		box-shadow: var(--shadow-modal);
+	}
+
+	.auth-mobile-shell {
+		@apply mx-auto grid min-h-[calc(100vh-10rem)] max-w-5xl items-center gap-6 lg:grid-cols-[0.95fr_1.05fr];
 	}
 
 	.mobile-route-header {
@@ -294,10 +442,6 @@
 		box-shadow: var(--shadow-floating);
 	}
 
-	.auth-mobile-shell {
-		@apply mx-auto grid min-h-[calc(100vh-10rem)] max-w-5xl items-center gap-6 lg:grid-cols-[0.95fr_1.05fr];
-	}
-
 	.auth-hero-card {
 		background: linear-gradient(
 			155deg,
@@ -311,6 +455,12 @@
 	@media (min-width: 1024px) {
 		.route-content {
 			padding-bottom: 0;
+		}
+
+		.mobile-floating-action,
+		.sheet-backdrop,
+		.sheet-panel {
+			display: none;
 		}
 	}
 }

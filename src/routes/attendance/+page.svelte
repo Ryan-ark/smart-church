@@ -18,7 +18,7 @@
 	};
 
 	const selectClasses =
-		'w-full rounded-[1.35rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand';
+		'w-full rounded-[1.15rem] border border-line bg-white px-4 py-3.5 text-sm shadow-sm focus:border-brand focus:ring-brand';
 
 	let showCreateEventSheet = $state(false);
 
@@ -83,11 +83,7 @@
 	/>
 
 	<div class="grid gap-4 sm:grid-cols-2">
-		<FormField
-			label="Event type"
-			forId="eventType"
-			error={getError('eventType')}
-		>
+		<FormField label="Event type" forId="eventType" error={getError('eventType')}>
 			{#snippet children()}
 				<select id="eventType" name="eventType" class={selectClasses}>
 					<option value="mass">Mass</option>
@@ -137,201 +133,182 @@
 	<Button type="submit" block>Create event</Button>
 {/snippet}
 
-<section class="space-y-6">
-	<div class="panel rounded-[2rem] p-6 sm:p-8">
-		<div
-			class="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
-		>
+<section class="workspace-page">
+	<header class="page-header">
+		<div class="page-header-grid">
 			<div>
 				<p class="kicker">Operations Hub</p>
-				<h1
-					class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink"
-				>
-					Attendance stays list-first on mobile
+				<h1 class="mt-3 font-display text-4xl font-semibold tracking-tight text-ink">
+					Attendance operations
 				</h1>
-				<p class="mt-4 max-w-2xl text-sm leading-7 text-muted sm:text-base">
-					Open the scanner, review logs, or jump into the next event without
-					wading through a dense desktop panel stack.
+				<p class="mt-4 max-w-3xl text-sm leading-7 text-muted sm:text-base">
+					Use attendance as the operational home for upcoming services, live check-in actions,
+					and recent activity. Desktop keeps events, actions, and summaries visible together.
 				</p>
 			</div>
 
-			<div class="flex flex-wrap gap-3">
+			<div class="action-strip">
 				{#if data.canScanQr}
 					<a href="/scanner">
 						<Button>Open scanner</Button>
 					</a>
 				{/if}
 				<a href="/attendance/logs">
-					<Button variant="ghost">Full logs</Button>
+					<Button variant="ghost">View logs</Button>
 				</a>
 				{#if data.canManageAttendance}
 					<a href="/attendance/manual">
-						<Button variant="secondary">Manual entry</Button>
+						<Button variant="secondary">Manual attendance</Button>
 					</a>
 				{/if}
 			</div>
 		</div>
+	</header>
 
-		<div class="mobile-chip-row mt-6">
-			<a class="mobile-chip" data-active="true" href="#today-records">Today</a>
-			<a class="mobile-chip" href="#upcoming-events">Upcoming</a>
-			<a class="mobile-chip" href="#recent-events">Recent logs</a>
-		</div>
-
-		<div class="mt-6 grid gap-3 sm:grid-cols-3">
-			<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-				<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-					Today
-				</p>
-				<p class="mt-3 font-display text-4xl font-semibold text-ink">
-					{data.todayRecords.length}
-				</p>
-				<p class="mt-2 text-sm text-muted">Recorded attendance entries.</p>
-			</div>
-			<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-				<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-					Upcoming
-				</p>
-				<p class="mt-3 font-display text-4xl font-semibold text-ink">
-					{data.upcomingEvents.length}
-				</p>
-				<p class="mt-2 text-sm text-muted">Events ready for scanning.</p>
-			</div>
-			<div class="rounded-[1.5rem] bg-canvas px-4 py-5">
-				<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-					Recent events
-				</p>
-				<p class="mt-3 font-display text-4xl font-semibold text-ink">
-					{data.recentEvents.length}
-				</p>
-				<p class="mt-2 text-sm text-muted">
-					Historical service records available.
-				</p>
-			</div>
-		</div>
-	</div>
-
-	<div class="grid gap-6 xl:grid-cols-[1.06fr_0.94fr]">
-		<div class="space-y-6">
-			<section id="upcoming-events" class="panel rounded-[2rem] p-6 sm:p-8">
-				<div class="flex items-center justify-between gap-4">
-					<div>
-						<p class="kicker">Upcoming Events</p>
-						<h2
-							class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-						>
-							Next services and activities
-						</h2>
-					</div>
-
+	<div class="workspace-grid--attendance">
+		<aside class="space-y-6">
+			<section class="section-card">
+				<p class="kicker">Action Menu</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Move quickly
+				</h2>
+				<div class="mt-6 space-y-3">
+					<a class="aside-card block text-ink no-underline" href="/attendance/logs">
+						<p class="font-semibold">Attendance logs</p>
+						<p class="mt-2 text-sm leading-6 text-muted">
+							Audit records with dense desktop filters and a back-office table.
+						</p>
+					</a>
 					{#if data.canManageAttendance}
-						<Button
-							class="hidden sm:inline-flex"
+						<a class="aside-card block text-ink no-underline" href="/attendance/manual">
+							<p class="font-semibold">Manual entry</p>
+							<p class="mt-2 text-sm leading-6 text-muted">
+								Capture late arrivals or corrected entries without leaving the workspace.
+							</p>
+						</a>
+					{/if}
+					{#if data.canManageAttendance}
+						<button
+							class="aside-card w-full text-left"
 							type="button"
 							onclick={() => (showCreateEventSheet = true)}
 						>
+							<p class="font-semibold text-ink">Create event</p>
+							<p class="mt-2 text-sm leading-6 text-muted">
+								Schedule the next service or ministry gathering.
+							</p>
+						</button>
+					{/if}
+				</div>
+			</section>
+
+			<section class="section-card">
+				<p class="kicker">Today</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Operating snapshot
+				</h2>
+				<div class="mt-6 space-y-3">
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Today&apos;s records
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">
+							{data.todayRecords.length}
+						</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Upcoming events
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">
+							{data.upcomingEvents.length}
+						</p>
+					</div>
+					<div class="metric-card">
+						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
+							Recent events
+						</p>
+						<p class="mt-2 font-display text-3xl font-semibold text-ink">
+							{data.recentEvents.length}
+						</p>
+					</div>
+				</div>
+			</section>
+		</aside>
+
+		<div class="space-y-6">
+			<section class="section-card">
+				<div class="flex items-center justify-between gap-4">
+					<div>
+						<p class="kicker">Upcoming Events</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Next services and activities
+						</h2>
+					</div>
+					{#if data.canManageAttendance}
+						<Button type="button" variant="ghost" onclick={() => (showCreateEventSheet = true)}>
 							Create event
 						</Button>
 					{/if}
 				</div>
 
-				<div class="mt-6 space-y-4">
-					{#if data.upcomingEvents.length === 0}
+				{#if data.upcomingEvents.length === 0}
+					<div class="mt-6">
 						<EmptyState
 							title="No upcoming events"
 							copy="Create a service or church activity to start collecting attendance."
 						/>
-					{:else}
+					</div>
+				{:else}
+					<div class="mt-6 space-y-4">
 						{#each data.upcomingEvents as event}
-							<div class="mobile-list-card">
+							<article class="desktop-surface p-5">
 								<div class="flex flex-wrap items-start justify-between gap-4">
-									<div>
-										<h3 class="font-display text-2xl font-semibold text-ink">
-											{event.title}
-										</h3>
-										<p class="mt-1 text-sm text-muted">
-											{event.eventType.replace('_', ' ')}
-										</p>
-										<p class="mt-3 text-sm text-muted">
-											{formatDate(event.eventDate)}
-										</p>
+									<div class="min-w-0 flex-1">
+										<div class="flex flex-wrap items-center gap-2">
+											<h3 class="font-display text-2xl font-semibold text-ink">
+												{event.title}
+											</h3>
+											<span class="badge-brand">{event.eventType.replace('_', ' ')}</span>
+										</div>
+										<p class="mt-3 text-sm text-muted">{formatDate(event.eventDate)}</p>
 										{#if event.location}
 											<p class="mt-1 text-sm text-muted">{event.location}</p>
 										{/if}
 									</div>
-
-									<span
-										class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong"
-									>
-										Ready
-									</span>
+									<span class="badge-muted">Ready for check-in</span>
 								</div>
 
 								<div class="mt-5 flex flex-wrap gap-3">
 									<a href={`/attendance/events/${event.id}`}>
-										<Button variant="ghost">View event</Button>
+										<Button variant="ghost">Open event</Button>
 									</a>
 									{#if data.canManageAttendance}
 										<a href={`/attendance/events/${event.id}/edit`}>
-											<Button variant="secondary">Edit</Button>
+											<Button variant="secondary">Edit event</Button>
+										</a>
+									{/if}
+									{#if data.canScanQr}
+										<a href={`/scanner?eventId=${event.id}`}>
+											<Button variant="ghost">Scan for event</Button>
 										</a>
 									{/if}
 								</div>
-							</div>
-						{/each}
-					{/if}
-				</div>
-			</section>
-
-			<section id="recent-events" class="panel rounded-[2rem] p-6 sm:p-8">
-				<div>
-					<p class="kicker">Recent Events</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-					>
-						Latest church activity
-					</h2>
-				</div>
-
-				{#if data.recentEvents.length === 0}
-					<p
-						class="mt-6 rounded-[1.5rem] border border-dashed border-line bg-canvas/70 px-4 py-6 text-sm text-muted"
-					>
-						Completed events will appear here after attendance starts being
-						recorded.
-					</p>
-				{:else}
-					<div class="mt-6 space-y-4">
-						{#each data.recentEvents.slice(0, 3) as event}
-							<a
-								class="mobile-list-card block no-underline transition hover:-translate-y-0.5 hover:border-brand/20"
-								href={`/attendance/events/${event.id}`}
-							>
-								<h3 class="font-display text-2xl font-semibold text-ink">
-									{event.title}
-								</h3>
-								<p class="mt-2 text-sm text-muted">
-									{formatDate(event.eventDate)}
-								</p>
-							</a>
+							</article>
 						{/each}
 					</div>
 				{/if}
 			</section>
-		</div>
 
-		<div class="space-y-6">
-			<section id="today-records" class="panel rounded-[2rem] p-6 sm:p-8">
+			<section class="section-card">
 				<div class="flex items-center justify-between gap-4">
 					<div>
 						<p class="kicker">Recent Attendance</p>
-						<h2
-							class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-						>
-							Most recent records
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Latest records
 						</h2>
 					</div>
-					<p class="text-sm text-muted">{data.todayRecords.length} record(s)</p>
+					<span class="badge-muted">{data.todayRecords.length} records</span>
 				</div>
 
 				{#if data.todayRecords.length === 0}
@@ -342,56 +319,75 @@
 						/>
 					</div>
 				{:else}
-					<div class="mt-6 space-y-4">
-						{#each data.todayRecords as record}
-							<div class="mobile-list-card">
-								<div class="flex flex-wrap items-start justify-between gap-4">
-									<div>
-										<h3 class="font-display text-2xl font-semibold text-ink">
-											{record.memberName}
-										</h3>
-										<p class="mt-1 text-sm text-muted">
-											{record.eventTitle} • {record.source.replace('_', ' ')}
-										</p>
-									</div>
+					<div class="data-table-wrap mt-6">
+						<table class="data-table">
+							<thead>
+								<tr>
+									<th>Member</th>
+									<th>Event</th>
+									<th>Status</th>
+									<th>Source</th>
+									<th>Recorded</th>
+								</tr>
+							</thead>
+							<tbody>
+								{#each data.todayRecords as record}
+									<tr>
+										<td>
+											<p class="font-semibold text-ink">{record.memberName}</p>
+										</td>
+										<td class="text-muted">{record.eventTitle}</td>
+										<td>
+											<span class="badge-brand">{record.status}</span>
+										</td>
+										<td class="text-muted">{record.source.replace('_', ' ')}</td>
+										<td class="text-muted">{formatDate(record.scannedAt)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
+				{/if}
+			</section>
+		</div>
 
-									<span
-										class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong"
-									>
-										{record.status}
-									</span>
-								</div>
+		<aside class="space-y-6">
+			<section class="section-card">
+				<p class="kicker">Recent Events</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					Historical activity
+				</h2>
 
-								<p class="mt-4 text-sm text-muted">
-									{formatDate(record.scannedAt)}
-								</p>
-							</div>
+				{#if data.recentEvents.length === 0}
+					<div class="mt-6">
+						<EmptyState
+							title="No recent events"
+							copy="Completed events will appear here after attendance starts being recorded."
+						/>
+					</div>
+				{:else}
+					<div class="mt-6 space-y-3">
+						{#each data.recentEvents.slice(0, 4) as event}
+							<a class="aside-card block text-ink no-underline" href={`/attendance/events/${event.id}`}>
+								<p class="font-semibold">{event.title}</p>
+								<p class="mt-2 text-sm leading-6 text-muted">{formatDate(event.eventDate)}</p>
+							</a>
 						{/each}
 					</div>
 				{/if}
 			</section>
 
-			{#if data.canManageAttendance}
-				<aside class="panel hidden rounded-[2rem] p-6 xl:block">
-					<div>
-						<p class="kicker">Create Event</p>
-						<h2
-							class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
-						>
-							Schedule a church event
-						</h2>
-						<p class="mt-3 text-sm leading-6 text-muted">
-							Keep event creation tucked to the side on larger screens and
-							behind a sheet on mobile.
-						</p>
-					</div>
-
-					<form class="mt-6 space-y-5" method="POST" action="?/createEvent">
-						{@render eventFormFields()}
-					</form>
-				</aside>
-			{/if}
-		</div>
+			<section class="section-card">
+				<p class="kicker">Operator Guidance</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+					How to use this page
+				</h2>
+				<p class="mt-4 text-sm leading-7 text-muted">
+					Start from upcoming events, move to the event roster during service, and use logs
+					for back-office review after attendance is captured.
+				</p>
+			</section>
+		</aside>
 	</div>
 
 	{#if data.canManageAttendance}
@@ -406,40 +402,44 @@
 
 	{#if showCreateEventSheet && data.canManageAttendance}
 		<button
-			class="sheet-backdrop"
+			class="modal-backdrop"
 			type="button"
 			aria-label="Close create event form"
 			onclick={() => (showCreateEventSheet = false)}
 		></button>
-		<div class="sheet-panel xl:hidden">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<p class="kicker">Create Event</p>
-					<h2
-						class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink"
+		<div class="modal-shell">
+			<div class="modal-card">
+				<div class="flex items-start justify-between gap-4">
+					<div>
+						<p class="kicker">Create Event</p>
+						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
+							Schedule a church event
+						</h2>
+						<p class="mt-3 text-sm leading-6 text-muted">
+							Create the next service or gathering in a focused overlay, then return to the
+							attendance workspace.
+						</p>
+					</div>
+
+					<button
+						class="mobile-header-back"
+						type="button"
+						aria-label="Close create event form"
+						onclick={() => (showCreateEventSheet = false)}
 					>
-						Schedule a church event
-					</h2>
+						<svg
+							viewBox="0 0 24 24"
+							class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
+						>
+							<path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"></path>
+						</svg>
+					</button>
 				</div>
 
-				<button
-					class="mobile-header-back"
-					type="button"
-					aria-label="Close create event form"
-					onclick={() => (showCreateEventSheet = false)}
-				>
-					<svg
-						viewBox="0 0 24 24"
-						class="h-5 w-5 fill-none stroke-current stroke-[1.8]"
-					>
-						<path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"></path>
-					</svg>
-				</button>
+				<form class="mt-6 space-y-5" method="POST" action="?/createEvent">
+					{@render eventFormFields()}
+				</form>
 			</div>
-
-			<form class="mt-6 space-y-5" method="POST" action="?/createEvent">
-				{@render eventFormFields()}
-			</form>
 		</div>
 	{/if}
 </section>
