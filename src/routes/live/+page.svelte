@@ -4,8 +4,6 @@
 	import Button from '$ui/components/button.svelte';
 	import EmptyState from '$ui/components/empty-state.svelte';
 	import Input from '$ui/components/input.svelte';
-	import Textarea from '$ui/components/textarea.svelte';
-	import FormField from '$ui/components/form-field.svelte';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -15,112 +13,142 @@
 		message?: string;
 		intent?: string;
 		success?: boolean;
+		roomId?: string;
 	};
 
 	function getFormState() {
 		return (form ?? {}) as FormShape;
+	}
+
+	function getRoomCount() {
+		return data.rooms.length;
+	}
+
+	function getLiveRoomCount() {
+		return data.rooms.filter((room) => room.status === 'live').length;
+	}
+
+	function formatDate(value: Date) {
+		return new Intl.DateTimeFormat('en-US', {
+			month: 'short',
+			day: 'numeric',
+			year: 'numeric',
+			hour: 'numeric',
+			minute: '2-digit'
+		}).format(new Date(value));
+	}
+
+	function getRoomSummary(room: PageData['rooms'][number]) {
+		if (room.status === 'live') {
+			return room.isHost
+				? 'Your broadcast room is live now.'
+				: 'This room is broadcasting right now.';
+		}
+
+		if (room.status === 'ended') {
+			return 'This room has an ended broadcast and can be reopened from the room page.';
+		}
+
+		return room.isHost
+			? 'Your room is ready when you want to start broadcasting.'
+			: 'You have approved access when the host starts broadcasting.';
 	}
 </script>
 
 <section class="grid gap-6 xl:grid-cols-[0.92fr_1.08fr]">
 	<aside class="space-y-6">
 		<div class="panel p-6 sm:p-8">
-			<p class="kicker">Livestream</p>
-			<h1 class="page-title mt-3">Church livestream center</h1>
+			<p class="kicker">Live Broadcast</p>
+			<h1 class="page-title mt-3">Manage live rooms inside the app</h1>
 			<p class="page-copy mt-4">
-				The live module now centers on broadcast sessions instead of private room
-				membership. Viewers see the current live stream, while admins can create
-				and control sessions.
+				Broadcasts now run through the built-in WebRTC room flow. Open a room to
+				host, approve viewers, and watch the stream without external embeds.
 			</p>
+
+			<div class="mt-6 grid gap-4 sm:grid-cols-2">
+				<div class="rounded-[1.5rem] border border-line bg-white/70 p-4">
+					<p
+						class="text-xs font-semibold uppercase tracking-[0.16em] text-muted"
+					>
+						Accessible rooms
+					</p>
+					<p class="mt-3 font-display text-4xl font-semibold text-ink">
+						{getRoomCount()}
+					</p>
+				</div>
+				<div class="rounded-[1.5rem] border border-line bg-white/70 p-4">
+					<p
+						class="text-xs font-semibold uppercase tracking-[0.16em] text-muted"
+					>
+						Live now
+					</p>
+					<p class="mt-3 font-display text-4xl font-semibold text-ink">
+						{getLiveRoomCount()}
+					</p>
+				</div>
+			</div>
 		</div>
 
-		{#if data.activeSession}
-			<div class="panel p-6 sm:p-8">
-				<div class="flex items-center justify-between gap-4">
-					<div>
-						<p class="kicker">Live Now</p>
-						<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
-							{data.activeSession.title}
-						</h2>
-					</div>
-					<span class="rounded-full bg-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-white">
-						Live
-					</span>
-				</div>
+		<div class="panel p-6 sm:p-8">
+			<div>
+				<p class="kicker">Broadcast Flow</p>
+				<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
+					What changed
+				</h2>
+				<p class="mt-4 text-sm leading-6 text-muted">
+					The old provider-based session form has been removed. Rooms are
+					created here, and the actual host or viewer experience continues on
+					the room detail page.
+				</p>
+			</div>
 
-				{#if data.activeSession.embedUrl}
-					<div class="mt-6 overflow-hidden rounded-[1.75rem] border border-line bg-black">
-						<iframe
-							class="aspect-video w-full"
-							src={data.activeSession.embedUrl}
-							title={data.activeSession.title}
-							allow="autoplay; encrypted-media; picture-in-picture"
-							allowfullscreen
-						></iframe>
-					</div>
-				{/if}
+			<div class="mt-6 space-y-3 text-sm text-muted">
+				<p>Open a room to start or end a broadcast.</p>
+				<p>
+					Approved viewers join the same room page to receive the live stream.
+				</p>
+				<p>No YouTube, Facebook, or custom embed URLs are required.</p>
 			</div>
-		{:else}
-			<div class="panel p-6 sm:p-8">
-				<EmptyState
-					title="No livestream is active"
-					copy="A live stream will appear here when a church broadcast session is started."
-				/>
-			</div>
-		{/if}
+		</div>
 
 		{#if data.canManageLivestream}
 			<div class="panel p-6 sm:p-8">
 				<div>
-					<p class="kicker">Create Session</p>
+					<p class="kicker">Create Room</p>
 					<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
-						Add a livestream session
+						Start a new live room
 					</h2>
 				</div>
 
-				<form class="mt-6 space-y-5" method="POST" action="?/createSession">
-					{#if form?.intent === 'create-livestream' && form?.message}
-						<div class="rounded-3xl border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
-							{form.message}
+				<form class="mt-6 space-y-5" method="POST" action="?/createRoom">
+					{#if getFormState().intent === 'create-room' && getFormState().message}
+						<div
+							class={`rounded-3xl px-4 py-3 text-sm ${getFormState().success ? 'border border-brand/20 bg-brand-soft/30 text-ink' : 'border border-danger/30 bg-danger/5 text-danger'}`}
+						>
+							{getFormState().message}
+							{#if getFormState().success && getFormState().roomId}
+								<a
+									class="ml-2 font-semibold no-underline"
+									href={`/live/${getFormState().roomId}`}
+								>
+									Open room
+								</a>
+							{/if}
 						</div>
 					{/if}
 
-					<Input id="title" name="title" label="Title" required />
-					<Textarea id="description" name="description" label="Description" rows={3} />
+					<Input
+						id="title"
+						name="title"
+						label="Room title"
+						required
+						value={String(getFormState().form?.title ?? '')}
+						error={getFormState().intent === 'create-room'
+							? getFormState().errors?.title?.[0]
+							: undefined}
+					/>
 
-					<div class="grid gap-4 sm:grid-cols-2">
-						<FormField
-							label="Provider"
-							forId="providerType"
-							error={getFormState().intent === 'create-livestream'
-								? getFormState().errors?.providerType?.[0]
-								: undefined}
-						>
-							{#snippet children()}
-								<select
-									id="providerType"
-									name="providerType"
-									class="w-full rounded-2xl border border-line bg-white px-4 py-3 text-sm shadow-sm focus:border-brand focus:ring-brand"
-								>
-									<option value="youtube">YouTube</option>
-									<option value="facebook">Facebook</option>
-									<option value="custom">Custom</option>
-								</select>
-							{/snippet}
-						</FormField>
-
-						<Input
-							id="embedUrl"
-							name="embedUrl"
-							label="Embed URL"
-							required
-							error={getFormState().intent === 'create-livestream'
-								? getFormState().errors?.embedUrl?.[0]
-								: undefined}
-						/>
-					</div>
-
-					<Button type="submit" block>Create livestream session</Button>
+					<Button type="submit" block>Create live room</Button>
 				</form>
 			</div>
 		{/if}
@@ -129,60 +157,81 @@
 	<section class="panel p-6 sm:p-8">
 		<div class="flex items-center justify-between gap-4">
 			<div>
-				<p class="kicker">Sessions</p>
+				<p class="kicker">Rooms</p>
 				<h2 class="mt-3 font-display text-3xl font-semibold text-ink">
-					Livestream schedule
+					Live room lobby
 				</h2>
 			</div>
-			<p class="text-sm text-muted">{data.sessions.length} session(s)</p>
+			<p class="text-sm text-muted">{getRoomCount()} room(s)</p>
 		</div>
 
-		{#if data.sessions.length === 0}
+		{#if data.rooms.length === 0}
 			<div class="mt-6">
 				<EmptyState
-					title="No livestream sessions yet"
-					copy="Create the first church livestream session to start publishing services."
+					title="No live rooms yet"
+					copy={data.canManageLivestream
+						? 'Create the first room to start broadcasting inside Smart Church.'
+						: 'A live room will appear here once a manager creates one and grants you access.'}
 				/>
 			</div>
 		{:else}
 			<div class="mt-6 space-y-4">
-				{#each data.sessions as session}
+				{#each data.rooms as room}
 					<article class="rounded-[1.75rem] border border-line bg-white/90 p-5">
 						<div class="flex flex-wrap items-start justify-between gap-4">
 							<div>
-								<h3 class="font-display text-2xl font-semibold text-ink">
-									{session.title}
-								</h3>
+								<div class="flex flex-wrap items-center gap-2">
+									<h3 class="font-display text-2xl font-semibold text-ink">
+										{room.title}
+									</h3>
+									{#if room.status === 'live'}
+										<span
+											class="rounded-full bg-danger px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-white"
+										>
+											Live now
+										</span>
+									{/if}
+								</div>
 								<p class="mt-2 text-sm leading-6 text-muted">
-									{session.description || 'No description yet.'}
+									{getRoomSummary(room)}
 								</p>
 							</div>
-							<span class="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-brand-strong">
-								{session.status}
+							<span
+								class={`rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] ${
+									room.status === 'live'
+										? 'bg-danger/10 text-danger'
+										: room.status === 'ended'
+											? 'bg-ink/10 text-ink'
+											: 'bg-brand-soft text-brand-strong'
+								}`}
+							>
+								{room.status}
 							</span>
 						</div>
 
-						<p class="mt-4 text-sm text-muted">{session.providerType}</p>
+						<div class="mt-5 grid gap-3 text-sm text-muted sm:grid-cols-3">
+							<p>
+								<span class="font-semibold text-ink">Role:</span>
+								{room.isHost ? ' Host' : ' Viewer'}
+							</p>
+							<p>
+								<span class="font-semibold text-ink">Access:</span>
+								{room.canView ? ' Approved' : ' Removed'}
+							</p>
+							<p>
+								<span class="font-semibold text-ink">Updated:</span>
+								{formatDate(room.updatedAt)}
+							</p>
+						</div>
 
-						{#if data.canManageLivestream}
-							<div class="mt-5 flex flex-wrap gap-3">
-								<form method="POST" action="?/updateStatus">
-									<input type="hidden" name="sessionId" value={session.id} />
-									<input type="hidden" name="status" value="live" />
-									<Button type="submit" variant="primary">Go Live</Button>
-								</form>
-								<form method="POST" action="?/updateStatus">
-									<input type="hidden" name="sessionId" value={session.id} />
-									<input type="hidden" name="status" value="ended" />
-									<Button type="submit" variant="ghost">End</Button>
-								</form>
-								<form method="POST" action="?/updateStatus">
-									<input type="hidden" name="sessionId" value={session.id} />
-									<input type="hidden" name="status" value="draft" />
-									<Button type="submit" variant="secondary">Back to Draft</Button>
-								</form>
-							</div>
-						{/if}
+						<div
+							class="mt-5 flex items-center justify-between border-t border-line/80 pt-5 text-sm text-muted"
+						>
+							<p>Created {formatDate(room.createdAt)}</p>
+							<a class="font-semibold no-underline" href={`/live/${room.id}`}>
+								{room.status === 'live' ? 'Join live room' : 'Open room'}
+							</a>
+						</div>
 					</article>
 				{/each}
 			</div>

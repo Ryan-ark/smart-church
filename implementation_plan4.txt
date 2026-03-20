@@ -1,0 +1,826 @@
+SMART CHURCH MOBILE UI IMPLEMENTATION PLAN V4
+
+Date: 2026-03-20
+Project root: c:\Users\LEGION\Documents\React\smart-church
+Purpose: define a detailed mobile UI implementation plan based on the image references in mobile_design_ui_ref, while fitting the current SvelteKit church application and its existing routes.
+
+
+1. Goal
+
+This plan exists to make the mobile experience feel intentionally designed instead of simply responsive.
+
+The current application already has:
+- a mobile bottom navigation pattern
+- church-specific routes for dashboard, members, attendance, scanner, livestream, QR, roles, and users
+- a working mobile-first foundation
+
+What it does not yet have is a cohesive mobile visual language tied to strong reference patterns.
+
+This plan maps each reference image to a Smart Church screen and translates the visual patterns into implementation work for the current codebase.
+
+
+2. Reference Mapping
+
+The images in mobile_design_ui_ref should be used as structural guidance, not copied literally.
+
+2.1 Authentication
+
+Reference:
+- mobile_design_ui_ref\Authentication\Patreon iOS 2.png
+
+Main patterns to adopt:
+- centered, minimal hero composition
+- high whitespace above the form
+- one dominant primary action
+- secondary auth actions as stacked white buttons
+- strong visual calm, low clutter
+
+Map to route:
+- /login
+
+
+2.2 Dashboard
+
+Reference:
+- mobile_design_ui_ref\Dashboard\chrome_6SZMFIba7O.png
+
+Main patterns to adopt:
+- warm colored hero band
+- search entry integrated near the top
+- prominent featured content card
+- rounded floating action shortcuts
+- bottom navigation separated from content
+
+Map to route:
+- /
+
+
+2.3 Member List
+
+Reference:
+- mobile_design_ui_ref\Member List\Speechify iOS 113.png
+
+Main patterns to adopt:
+- pill filter row near the top
+- dense but readable list
+- avatar-led rows
+- small metadata chips
+- strong hierarchy between title and supporting info
+
+Map to routes:
+- /members
+- later: /members/[memberId]
+
+
+2.4 Attendance List
+
+Reference:
+- mobile_design_ui_ref\Attendance List\Meetup iOS 82.png
+
+Main patterns to adopt:
+- title bar with back and utility action
+- search field
+- segmented control beneath search
+- list rows with avatar, title, timestamp, and action icon
+- fixed mobile tab bar
+
+Map to routes:
+- /attendance
+- /attendance/logs
+- /attendance/events/[eventId]
+
+
+2.5 QR Scan
+
+Reference:
+- mobile_design_ui_ref\QR scan\Uniswap iOS 70.png
+
+Main patterns to adopt:
+- camera-first experience
+- blurred or dimmed background behind focus area
+- single centered scan frame
+- one key alternate action below
+- extremely low text density during scan state
+
+Map to route:
+- /scanner
+
+
+2.6 QR Card
+
+Reference:
+- mobile_design_ui_ref\QR card\WhatsApp iOS 333.png
+
+Main patterns to adopt:
+- top app bar with back and utility action
+- centered identity card
+- avatar above card content
+- QR as the primary focus
+- short explanatory text
+- one strong bottom action
+
+Map to route:
+- /members/[memberId]/qr
+
+
+2.7 Livestream
+
+Reference:
+- mobile_design_ui_ref\Livestream\TikTok iOS 180.png
+
+Main patterns to adopt:
+- immersive full-height media view
+- overlays instead of separate blocks where possible
+- floating counters and social context
+- comment area anchored to the bottom
+- lightweight top and side chrome
+
+Map to route:
+- /live
+- later optional treatment for /live/[sessionId] if that route is built
+
+
+3. Product Interpretation For Smart Church
+
+The references come from consumer apps, but Smart Church should not feel like a social clone.
+
+The correct interpretation is:
+- use their structure, spacing, and interaction clarity
+- avoid copying brand-specific ornament
+- keep the tone respectful, calm, and church-appropriate
+- keep interfaces action-first for scanner and attendance
+- keep admin-heavy views readable on mobile without becoming table-like
+
+The final mobile look should feel:
+- warm
+- clean
+- reverent
+- modern
+- fast to operate
+
+
+4. Mobile Design Direction
+
+4.1 Visual theme
+
+Adopt a brighter, warmer mobile theme than the current generic canvas.
+
+Recommended mobile palette:
+- hero orange: use for dashboard emphasis only, not globally
+- church blue: use as the main identity and app accent
+- warm cream background for content transitions
+- white elevated cards for primary surfaces
+- gold only as a small accent, not as a large fill
+
+Practical guidance:
+- dashboard can use a warm hero band inspired by the reference
+- operational screens such as members, attendance, scanner, and QR should use mostly white and soft neutral backgrounds
+- livestream may use dark overlays only inside the media experience
+
+
+4.2 Shape language
+
+Use more intentional rounding than the current implementation.
+
+Recommended radii:
+- hero panels: 28px to 36px
+- content cards: 20px to 28px
+- search bars and pill filters: fully rounded
+- floating shortcut buttons: circular or large capsule
+
+
+4.3 Typography
+
+Mobile should use stronger hierarchy and less text density than desktop.
+
+Rules:
+- one large page heading or hero heading
+- small uppercase kicker only where it helps orientation
+- metadata should sit one visual tier below titles
+- reduce paragraph copy on mobile routes
+
+
+4.4 Motion
+
+Use small, meaningful motion only.
+
+Recommended:
+- stagger in hero cards on dashboard
+- slide/fade transition for scanner controls
+- press feedback on floating actions
+- soft lift on selected pills and tabs
+
+Avoid:
+- heavy spring animations on every card
+- decorative looping motion
+
+
+5. Global Mobile Shell Changes
+
+Files involved:
+- src/routes/+layout.svelte
+- src/app.css
+- src/lib/ui/styles/tokens.css
+
+5.1 Bottom navigation redesign
+
+The current bottom nav is functional but visually thin.
+
+Update it to:
+- sit on a white floating bar with stronger elevation
+- include icon + label, not label only
+- reserve the center emphasis for Scan
+- respect safe area with more bottom padding
+- visually separate from scrolling content
+
+Target structure:
+- Home
+- Attendance
+- Scan
+- Members
+- Live
+
+Implementation note:
+- remove the current Profile entry from mobile nav for now because `/users` is admin-oriented, not a real user profile screen
+- if a profile route is later added, it can replace either Members or Live depending on product priority
+
+
+5.2 Mobile top bar pattern
+
+Most mobile routes should have a consistent top area:
+- title row
+- optional back button on child routes
+- optional search or filter row beneath
+- no dense desktop-style topbar content
+
+Do not reuse the desktop topbar structure on narrow viewports.
+
+
+5.3 Mobile content width and spacing
+
+Standardize:
+- horizontal padding around 16px to 20px
+- section gap around 16px to 24px
+- bottom spacer above bottom nav so primary buttons are never obscured
+
+
+6. Route-by-Route Implementation
+
+6.1 Login: /login
+
+Reference source:
+- Patreon auth image
+
+Implementation goal:
+Turn login into a centered, vertically balanced mobile auth screen.
+
+Layout rules:
+- place logo mark or church monogram near upper center
+- use a short heading such as "Sign in to Smart Church"
+- keep one email field and one password field
+- primary submit button should be wide, dark, and dominant
+- secondary auth actions should sit below as softer outlined buttons only if needed
+
+Adjustments from current screen:
+- reduce explanatory paragraphs
+- collapse the two-column desktop feel into a mobile single-stack composition
+- keep server validation and accessibility intact
+
+Acceptance criteria:
+- heading, form, and actions fit in one focused vertical stack
+- keyboard does not cover the primary button on common mobile heights
+- form remains readable with one-handed use
+
+
+6.2 Dashboard: /
+
+Reference source:
+- orange church dashboard image
+
+Implementation goal:
+Give the dashboard a distinct mobile hero instead of a generic panel stack.
+
+Required mobile structure:
+- top hero band with church greeting and a compact action button
+- search bar or universal quick search under the hero title
+- featured card for live prayer, active livestream, or next service
+- row of circular quick actions
+- recent activity or upcoming events section below
+
+Quick actions to support:
+- Scan QR
+- Attendance
+- Members
+- Live
+
+Data mapping:
+- featured card should prioritize:
+  - active livestream if one exists
+  - otherwise next upcoming event
+- summary metrics should become smaller chips or compact stat cards, not large desktop tiles
+
+Acceptance criteria:
+- dashboard feels like a mobile landing screen, not a shrunken admin page
+- primary tasks are visible without scrolling too far
+- hero area visually distinguishes the route from other screens
+
+
+6.3 Members: /members
+
+Reference source:
+- Speechify list image
+
+Implementation goal:
+Convert the member screen from a create-form-plus-list desktop split into a mobile-first directory flow.
+
+Required mobile structure:
+- top title row
+- search bar
+- horizontal pill filters
+- member list with avatar, name, metadata, and status chip
+- floating or sticky add-member action for authorized users
+
+Important structural change:
+- on mobile, do not show the full create-member form above the list by default
+- the create form should become:
+  - a slide-up sheet
+  - or a separate create route later
+
+Recommended mobile filters:
+- All
+- Active
+- Visitor
+- Inactive
+- By ministry later if needed
+
+List row content:
+- avatar or initials
+- full name
+- member code + ministry on secondary line
+- status chip aligned to the right or below
+- QR action should be lightweight, not the dominant element in list rows
+
+Acceptance criteria:
+- first screenful is mostly list browsing, not form fields
+- search and filters remain visible and useful
+- create flow does not push the list too far down on mobile
+
+
+6.4 Member QR: /members/[memberId]/qr
+
+Reference source:
+- WhatsApp QR card image
+
+Implementation goal:
+Make this route feel like a clean identity card rather than a raw utility page.
+
+Required mobile structure:
+- compact app bar with back and share/download affordance
+- centered member identity card
+- avatar overlapping the top of the card
+- member name and role/ministry metadata
+- QR block as the focal point
+- small explanatory note
+- bottom primary action
+
+Primary action options:
+- Save QR
+- Share QR
+- Open scanner
+
+Recommendation:
+- keep "Share QR" or "Save QR" primary on this screen
+- scanner is not the natural primary action here because the route is member-owned, not scanner-owned
+
+Acceptance criteria:
+- QR is the visual center of the screen
+- the member identity feels trusted and polished
+- payload text should not dominate the visual layout; if needed it can move behind a disclosure
+
+
+6.5 Attendance Overview: /attendance
+
+Reference source:
+- Meetup attendee list image
+
+Implementation goal:
+Shift from panel-heavy desktop layout to a list-first mobile operations screen.
+
+Required mobile structure:
+- title row
+- search or utility row if needed
+- segmented or pill controls near the top
+- quick entry points:
+  - Scan
+  - Full logs
+  - Manual entry
+- upcoming events as cards
+- recent attendance as a compact list
+
+Recommended segments:
+- Today
+- Upcoming
+- Recent logs
+
+Alternative:
+- use a chip row instead of a true segmented control if content remains stacked on one page
+
+Acceptance criteria:
+- route reads as an operational hub for attendance
+- event cards are easy to tap
+- recent logs are compact and scannable
+
+
+6.6 Attendance Logs: /attendance/logs
+
+Reference source:
+- Meetup attendee list image
+
+Implementation goal:
+Treat this like a proper mobile filtered record list.
+
+Required mobile structure:
+- back-enabled title bar
+- search field
+- horizontally scrollable filter chips or a filter sheet trigger
+- record rows with member name, event, status, source, date
+
+Recommended mobile filter handling:
+- keep search visible
+- move the full filter set into a "Filters" sheet on mobile
+- avoid stacking six fields directly in the page body on narrow viewports
+
+Acceptance criteria:
+- logs can be filtered without creating a long form above the list
+- results remain readable on smaller screens
+- selected filter state is visible through chips or summary text
+
+
+6.7 Manual Attendance: /attendance/manual
+
+Reference source:
+- attendance list structure, adapted to a form flow
+
+Implementation goal:
+Keep the form clear and short for fast staff use.
+
+Required mobile structure:
+- back-enabled top bar
+- event selector
+- member selector
+- status segmented control or pills
+- optional notes
+- sticky primary action at the bottom if needed
+
+Guidance:
+- use large, touch-friendly selectors
+- minimize explanatory copy
+- status selection should feel visual, not like a plain dropdown, on mobile
+
+Acceptance criteria:
+- one staff member can complete an entry quickly with one hand
+- form controls do not feel cramped
+
+
+6.8 Event Detail: /attendance/events/[eventId]
+
+Reference source:
+- attendance list plus dashboard card patterns
+
+Implementation goal:
+Make event detail feel like a mobile roster view with a summary header.
+
+Required mobile structure:
+- back-enabled header
+- event summary card
+- compact stat chips for present, late, absent
+- roster section with list rows
+- sticky bottom action area for scan or manual add if permissions allow
+
+Roster row content:
+- member name
+- member code
+- source chip
+- attendance status chip
+- timestamp on a lighter line
+
+Acceptance criteria:
+- event summary stays compact
+- roster becomes the main body focus
+- event actions remain accessible without scrolling back to the top
+
+
+6.9 Edit Event: /attendance/events/[eventId]/edit
+
+Reference source:
+- auth and form simplification patterns
+
+Implementation goal:
+Use a calm, focused form rather than a dense settings page.
+
+Required mobile structure:
+- title and back action
+- grouped form sections
+- touch-friendly event type and attendance mode selectors
+- strong save button anchored clearly at the bottom
+
+Acceptance criteria:
+- edit form feels intentionally mobile
+- sections are visually chunked
+- save action remains obvious even after scrolling
+
+
+6.10 Scanner: /scanner
+
+Reference source:
+- Uniswap scan image
+
+Implementation goal:
+Make scanner feel like a camera tool first and a form second.
+
+Required mobile structure:
+- full-height scan experience
+- darkened or blurred surroundings
+- large centered scan frame
+- very short instruction text
+- event selector available but visually secondary
+- one alternate action below:
+  - paste QR manually
+  - show my QR is not relevant here, since this is a scanner role screen
+
+Recommended interaction model:
+- default state: immersive scan mode
+- event selection: small top sheet or compact dropdown overlay
+- manual entry: bottom sheet or expandable drawer
+
+Important implementation note:
+- the current two-column scanner layout should collapse into a dedicated scanner canvas on mobile
+- success state should transition immediately to a clean confirmation panel
+
+Scanner success state should show:
+- member name
+- event title
+- status recorded
+- timestamp
+- quick "Scan next" action
+
+Acceptance criteria:
+- scanner opens with the camera as the dominant surface
+- the user can keep scanning repeatedly without feeling bounced through forms
+- manual fallback remains available but hidden until needed
+
+
+6.11 Live: /live
+
+Reference source:
+- TikTok livestream image
+
+Implementation goal:
+Turn the live route into a viewer-first mobile media experience.
+
+Required mobile structure when a session is live:
+- video area at the top or full-height depending on provider capability
+- floating live badge and session title overlay
+- small engagement/context pills, adapted for church use
+- comments/prayer requests area near the bottom
+- admin actions hidden behind a manage affordance, not mixed into the main viewing surface
+
+Church-safe adaptation:
+- replace social gifting metaphors with:
+  - prayer requests
+  - reactions kept minimal
+  - scripture/topic labels
+  - current service info
+
+Required mobile structure when no session is live:
+- prominent featured empty state
+- upcoming or recent sessions beneath
+- admin create-session CTA only for authorized roles
+
+Acceptance criteria:
+- viewers immediately understand whether a service is live
+- active session dominates the screen
+- admin controls do not clutter the viewing state
+
+
+7. Screen Hierarchy And Navigation Rules
+
+7.1 Navigation priority
+
+For mobile, the primary journey is:
+1. Home
+2. Attendance
+3. Scan
+4. Members
+5. Live
+
+Secondary screens should not appear in bottom navigation:
+- QR card
+- event detail
+- edit event
+- manual attendance
+- roles
+- users
+
+
+7.2 Back navigation
+
+Add explicit back affordances on:
+- /attendance/logs
+- /attendance/manual
+- /attendance/events/[eventId]
+- /attendance/events/[eventId]/edit
+- /members/[memberId]/qr
+- /roles/create
+- /roles/[roleId]/edit
+
+
+7.3 Admin-only screens on mobile
+
+Roles and Users should remain usable on mobile, but not top-priority.
+
+Mobile treatment:
+- simpler headers
+- stacked cards
+- permission groups collapsed by default
+- no attempt to preserve desktop density
+
+
+8. Component-Level Work Needed
+
+8.1 New or upgraded UI pieces
+
+Likely components to add or refine:
+- mobile app bar
+- floating bottom nav with icons
+- search bar component
+- pill chip / segmented control
+- mobile sheet / drawer
+- stat chip
+- avatar list row
+- scanner overlay frame
+- floating action button or sticky action bar
+
+
+8.2 Existing component updates
+
+Review these components for mobile fit:
+- src/lib/ui/components/button.svelte
+- src/lib/ui/components/input.svelte
+- src/lib/ui/components/form-field.svelte
+- src/lib/ui/components/textarea.svelte
+- src/lib/ui/components/empty-state.svelte
+
+Needed improvements:
+- larger mobile touch targets
+- stronger visual states
+- more mobile-specific spacing tokens
+- better support for inline icons
+
+
+9. CSS And Token Strategy
+
+9.1 Token updates
+
+Files:
+- src/lib/ui/styles/tokens.css
+- src/app.css
+
+Add or refine tokens for:
+- mobile safe-area spacing
+- hero gradients
+- elevated floating surfaces
+- pill chip backgrounds
+- scanner overlays
+- livestream overlays
+
+
+9.2 Route-scoped classes
+
+Do not put every mobile treatment into generic classes.
+
+Instead:
+- keep shared primitives generic
+- use route-specific wrapper classes for hero/dashboard/scanner/live treatments
+
+Examples:
+- dashboard-mobile-hero
+- scanner-stage
+- qr-card-panel
+- live-viewer-shell
+
+
+10. Suggested Execution Order
+
+Phase 1: Shared mobile shell
+- strengthen bottom nav
+- create mobile app bar pattern
+- improve spacing and safe-area behavior
+- add chips, search, and floating action primitives
+
+Phase 2: Highest-impact routes
+- /scanner
+- /
+- /members
+- /attendance
+
+Phase 3: Supporting operational screens
+- /attendance/logs
+- /attendance/manual
+- /attendance/events/[eventId]
+- /attendance/events/[eventId]/edit
+- /members/[memberId]/qr
+
+Phase 4: Media and admin
+- /live
+- /roles
+- /roles/create
+- /roles/[roleId]/edit
+- /users
+
+Phase 5: Polish and consistency
+- motion
+- loading states
+- success states
+- empty states
+- keyboard and viewport fixes
+
+
+11. File-Level Implementation Targets
+
+Primary route files:
+- src/routes/+layout.svelte
+- src/routes/+page.svelte
+- src/routes/login/+page.svelte
+- src/routes/members/+page.svelte
+- src/routes/members/[memberId]/qr/+page.svelte
+- src/routes/attendance/+page.svelte
+- src/routes/attendance/logs/+page.svelte
+- src/routes/attendance/manual/+page.svelte
+- src/routes/attendance/events/[eventId]/+page.svelte
+- src/routes/attendance/events/[eventId]/edit/+page.svelte
+- src/routes/scanner/+page.svelte
+- src/routes/live/+page.svelte
+
+Shared style and component files:
+- src/app.css
+- src/lib/ui/styles/tokens.css
+- src/lib/ui/components/button.svelte
+- src/lib/ui/components/input.svelte
+- src/lib/ui/components/form-field.svelte
+- src/lib/ui/components/textarea.svelte
+- src/lib/ui/components/empty-state.svelte
+
+
+12. Acceptance Checklist
+
+The mobile implementation should be considered successful when:
+
+- each main mobile route has a distinct, intentional structure
+- the dashboard no longer feels like a resized desktop page
+- the scanner is camera-first and immersive
+- the members route is list-first on mobile
+- attendance logs use mobile-friendly filters
+- the QR route feels like a polished identity card
+- livestream prioritizes viewing over admin controls
+- bottom nav is visually strong and touch-friendly
+- all key actions remain accessible above the mobile safe area
+- keyboard behavior does not break login or form routes
+
+
+13. Risks To Avoid
+
+- copying the reference apps too literally instead of adapting them
+- forcing desktop multi-column layouts onto narrow screens
+- keeping the create-member form inline above the member list on mobile
+- leaving scanner as a standard form page instead of a capture experience
+- mixing livestream admin forms into the viewer-first live surface
+- overusing decorative gradients on operational screens
+
+
+14. Best Next Implementation Pass
+
+The strongest first UI pass based on these references is:
+
+1. redesign the mobile shell and bottom nav
+2. rebuild the dashboard mobile hero
+3. convert members to a list-first mobile flow
+4. redesign scanner into an immersive scan stage
+5. finish QR card polish
+
+Reason:
+- these screens define the perceived quality of the mobile app immediately
+- they also match the clearest reference images in the folder
+
+
+15. Final Summary
+
+The reference folder points to a clear mobile strategy:
+- expressive hero on home
+- compact utility-driven lists
+- scanner as a dedicated capture tool
+- QR as a centered identity card
+- livestream as an immersive viewer experience
+
+The implementation should not aim for visual imitation alone.
+It should use those patterns to restructure the current church routes so the mobile app feels faster, calmer, and more deliberate.

@@ -1,0 +1,568 @@
+SMART CHURCH LIVE MODULE IMPLEMENTATION PLAN V6
+
+Date: 2026-03-20
+Project root: c:\Users\LEGION\Documents\React\smart-church
+
+Purpose:
+- replace the current provider-based livestream experience on `/live`
+- make the live page use only the app's own WebRTC + WebSocket signaling flow
+- remove the remaining YouTube / Facebook / custom embed session model from the user-facing live module
+- remove any requirement for `embedUrl` input because streaming is handled inside the app through WebRTC and Ably signaling
+
+
+1. Executive Summary
+
+The repository currently contains two separate live implementations:
+
+1. Old livestream session flow
+- route: `src/routes/live/+page.svelte`
+- server load/actions: `src/routes/live/+page.server.ts`
+- service: `src/lib/server/features/livestream/livestream.service.ts`
+- repository: `src/lib/server/features/livestream/livestream.repository.ts`
+- schema: `src/lib/server/features/livestream/livestream.schema.ts`
+- DB table: `src/lib/server/db/schema/livestream.ts`
+
+This path is provider-based. It asks admins to create sessions with:
+- `providerType`
+- `embedUrl`
+- statuses like `draft`, `live`, `ended`
+
+The UI still shows options for:
+- YouTube
+- Facebook
+- Custom
+
+2. New live room flow
+- route: `src/routes/live/[roomId]/+page.svelte`
+- page actions: `src/routes/live/[roomId]/+page.server.ts`
+- client controller: `src/lib/features/live/client/live-room-controller.ts`
+- service: `src/lib/server/features/live/live.service.ts`
+- repository: `src/lib/server/features/live/live.repository.ts`
+- DB table: `src/lib/server/db/schema/live.ts`
+- realtime token endpoint: `src/routes/api/live/realtime-token/+server.ts`
+- room API: `src/routes/api/live/rooms/[roomId]/+server.ts`
+- connection API: `src/routes/api/live/rooms/[roomId]/connection/+server.ts`
+
+This path already uses:
+- browser `getUserMedia`
+- `RTCPeerConnection`
+- ICE server configuration from `mediaService`
+- Ably realtime channel signaling for offers, answers, and ICE candidate batches
+- room membership and host/viewer access control
+
+Conclusion:
+- the WebRTC system already exists and is the correct foundation
+- the `/live` page is still wired to the obsolete provider/embed feature
+- the work is primarily a cutover, cleanup, and route redesign task
+- the `embedUrl` field is obsolete for the target architecture and should be removed, not repurposed
+
+
+2. Current State Review
+
+2.1 What `/live` does today
+
+`src/routes/live/+page.server.ts`:
+- loads `livestreamService.listSessions(actor)`
+- computes `activeSession` by searching for a `livestreamSessions.status === 'live'`
+- exposes `createSession` and `updateStatus` actions
+
+`src/routes/live/+page.svelte`:
+- renders an iframe using `activeSession.embedUrl`
+- renders a create form with `title`, `description`, `providerType`, and `embedUrl`
+- renders a schedule list of old livestream sessions
+- offers `Go Live`, `End`, and `Back to Draft` actions for the provider-based sessions
+
+This is incompatible with the requested direction because it is not using the in-app WebRTC broadcast path at all.
+
+2.1.1 Why `embedUrl` exists today and why it must be removed
+
+`embedUrl` exists only because the old `/live` page was designed to embed third-party streams in an `<iframe>`.
+
+Current old-flow behavior:
+- admin enters `providerType`
+- admin enters `embedUrl`
+- page renders the active stream with an iframe
+
+That design assumes:
+- the video is hosted somewhere else
+- this app is only displaying an external player
+
+That does not match the current live room architecture.
+
+The room-based implementation already uses:
+- local camera capture through `navigator.mediaDevices.getUserMedia(...)`
+- peer-to-peer media transport with `RTCPeerConnection`
+- signaling through Ably realtime channels
+- ICE server configuration from `mediaService`
+
+Because of that:
+- there is no valid business reason for the user to provide an embed URL
+- there is no valid business reason to select YouTube, Facebook, or custom providers
+- the app should originate and deliver the stream itself through the room system
+
+Target rule:
+- no live creation form should ask for `embedUrl`
+- no live creation form should ask for `providerType`
+- the only required live creation input should be room metadata such as `title`
+
+2.2 What the room page already does
+
+`src/routes/live/[roomId]/+page.svelte`:
+- hosts can start and end a room
+- hosts can approve viewers
+- viewers connect automatically when a room is live
+- host video and viewer video are rendered via `<video>` elements
+- polling refreshes room state while the page is open
+
+`src/lib/features/live/client/live-room-controller.ts` already handles:
+- acquiring local media for host
+- creating host and viewer peer connections
+- attaching local tracks
+- reacting to Ably presence enter/leave
+- sending `live.offer`
+- sending `live.answer`
+- batching `live.ice-candidate-batch`
+- disconnect cleanup
+
+2.3 Remaining structural mismatch
+
+The app still has business logic and reporting tied to the old livestream model:
+- `src/lib/server/features/dashboard/dashboard.service.ts` counts active records from `livestreamSessions`
+- `src/routes/live/+page.server.ts` and `/live/+page.svelte` still define the main live entry point in old terms
+- `src/lib/server/db/schema/index.ts` still exports both `live` and `livestream`
+
+2.4 Important observation about scope
+
+This is not just a front-end form change.
+
+A correct cutover requires:
+- changing `/live` to load live rooms, not livestream sessions
+- making room creation and room listing the primary entry experience
+- preserving `/live/[roomId]` as the actual broadcast/watch screen
+- auditing server-side features that still read from `livestreamSessions`
+- deciding whether the old table and feature code should be removed immediately or deprecated first
+
+
+3. Target End State
+
+After implementation:
+
+- `/live` becomes the live room lobby and management screen
+- `/live` shows only room-based live entities from `liveService.listRooms(...)`
+- admins create a live room, not a provider session
+- viewers or authorized users enter a room detail page and consume the stream there
+- only in-app WebRTC broadcast is supported
+- no UI on the live route references YouTube, Facebook, embed URLs, or custom providers
+- dashboard "active livestream" metrics are backed by `liveRooms` / `liveRoomSessions`, not `livestreamSessions`
+
+Optional cleanup decision:
+- either fully remove the old `livestream` feature in this same task
+- or leave it temporarily unused but unreachable, then remove in a follow-up cleanup task
+
+
+4. Recommended Delivery Strategy
+
+Recommended strategy:
+- keep the existing room detail route as the broadcast/watch screen
+- rewrite `/live` into a room index and room creation page
+- switch all live-facing read/write operations on `/live` to `liveService`
+- remove old provider controls from the UI entirely
+- then clean up old `livestream` references that are no longer needed
+
+Reason:
+- this reuses the working WebRTC implementation
+- this avoids destabilizing the signaling layer
+- this limits the risky part to route/data-model cutover rather than transport rewrites
+
+
+5. Implementation Workstreams
+
+5.1 Workstream A: Redefine `/live` as the room index page
+
+Files:
+- `src/routes/live/+page.server.ts`
+- `src/routes/live/+page.svelte`
+- possibly `src/lib/server/features/live/live.schema.ts`
+
+Required changes:
+- replace `livestreamService.listSessions(actor)` with `liveService.listRooms(actor)`
+- add a room creation action on `/live`
+- validate room creation with `createLiveRoomSchema`
+- remove all `providerType` and `embedUrl` form handling
+- remove `updateStatus` action for the old livestream session model
+- render room cards instead of livestream schedule cards
+- each room card should link to `/live/[roomId]`
+- show room state using room status from `liveRooms`
+- indicate host ownership and access state where useful
+
+Recommended UI structure for `/live`:
+- hero/overview panel explaining that live broadcasts are handled in-app
+- list of rooms the signed-in user can access
+- create room form for authorized users
+- empty state when no rooms exist
+- optional "currently live" badge for rooms whose `status === 'live'`
+
+Recommended action naming:
+- `createRoom`
+
+Recommended removal:
+- `createSession`
+- `updateStatus`
+
+5.2 Workstream B: Keep `/live/[roomId]` as the actual live broadcast page
+
+Files:
+- `src/routes/live/[roomId]/+page.svelte`
+- `src/routes/live/[roomId]/+page.server.ts`
+- `src/lib/features/live/client/live-room-controller.ts`
+
+Expected scope:
+- mostly preserve existing behavior
+- make only focused adjustments if needed after `/live` changes
+
+Review items to verify during implementation:
+- host can start room and immediately publish media
+- approved viewer can open room page and receive remote stream
+- room polling does not cause repeated unstable reconnect loops
+- notice and error states still make sense after `/live` lobby redesign
+
+Potential refinement:
+- add a clearer "Open room" CTA on `/live`
+- optionally add a "Join live" label for rooms currently broadcasting
+
+5.3 Workstream C: Move live metrics and summaries off the obsolete model
+
+Files:
+- `src/lib/server/features/dashboard/dashboard.service.ts`
+
+Required changes:
+- replace the `livestreamSessions` count query with a query based on the new live room model
+
+Recommended interpretation:
+- count rooms where `liveRooms.status === 'live'`
+or
+- count active `liveRoomSessions.status === 'live'`
+
+Recommendation:
+- count active `liveRoomSessions`
+
+Reason:
+- it reflects actual live broadcast sessions rather than a coarse room state
+- it aligns better with the transport-enabled model already used by `/live/[roomId]`
+
+5.4 Workstream D: Decide how hard to retire the old livestream feature
+
+Files potentially affected:
+- `src/lib/server/features/livestream/livestream.service.ts`
+- `src/lib/server/features/livestream/livestream.repository.ts`
+- `src/lib/server/features/livestream/livestream.schema.ts`
+- `src/lib/server/db/schema/livestream.ts`
+- `src/lib/server/db/schema/index.ts`
+
+Two valid approaches:
+
+Approach 1: soft retirement
+- stop using the old feature from routes and dashboard
+- leave files and DB table in place temporarily
+- follow with a later removal task
+
+Approach 2: hard retirement
+- delete the old route logic and feature code now
+- remove `livestreamSessions` schema exports and table usage
+- add a DB migration to drop the old table and enums if no longer needed
+
+Recommendation:
+- use soft retirement in the first cutover PR
+- use hard retirement in a second cleanup PR after verifying no hidden dependencies remain
+
+Reason:
+- the live room feature is already partly integrated
+- immediate code deletion plus DB deletion increases rollback risk
+- first make `/live` correct for users, then remove dead code cleanly
+
+5.5 Workstream E: Permission and language review
+
+Files potentially affected:
+- `src/routes/+layout.svelte`
+- `src/lib/server/auth/permissions.ts`
+- live page text and labels
+
+Observation:
+- permission names are still `view_livestream` and `manage_livestream`
+- these names are slightly outdated, but they still map to the live feature
+
+Recommendation:
+- do not rename permissions in the same task unless there is a strong reason
+- keep permission identifiers stable for now
+- update only user-facing labels from "livestream session" language to "live room" / "broadcast" language
+
+Reason:
+- permission renaming creates wider auth migration risk than this feature cutover needs
+
+
+6. Detailed File-Level Plan
+
+6.1 `src/routes/live/+page.server.ts`
+
+Replace:
+- `livestreamService.listSessions(actor)`
+- old create/update livestream actions
+
+With:
+- `liveService.listRooms(actor)`
+- optional permission check using existing `manage_livestream`
+- `createRoom` action using `liveService.createRoom(actor, values)`
+
+Desired return shape from `load`:
+- `rooms`
+- `canManageLivestream`
+- maybe `activeRooms`
+
+Detailed steps:
+- import `createLiveRoomSchema` and `liveService`
+- remove imports from `$server/features/livestream/...`
+- update load to return rooms
+- add room creation action payload with `title`
+- keep failure handling through `getHttpErrorDetails`
+- keep auth pattern consistent with the rest of the route files
+
+6.2 `src/routes/live/+page.svelte`
+
+Remove:
+- active embed iframe section
+- provider select
+- embed URL input
+- old sessions schedule list
+- old status forms for `draft`, `live`, `ended`
+
+Add:
+- room list UI
+- room creation form
+- links to `/live/[roomId]`
+- per-room status summary
+- live badge for active rooms
+- host indicator and access text
+
+Recommended card data:
+- room title
+- status
+- whether current user is host
+- created/updated timestamp if useful
+- action button: `Open room`
+
+Recommended empty states:
+- no rooms available
+- no live rooms currently broadcasting
+
+6.3 `src/lib/server/features/live/live.service.ts`
+
+Likely minimal changes needed.
+
+Review whether to extend:
+- `listRooms` output if `/live` needs richer metadata
+
+Possible additions:
+- active session snapshot on `LiveRoomSummary`
+- host name/email on summary rows
+- approved viewer count
+
+Recommendation:
+- do not overload the page by forcing extra client fetches
+- if `/live` needs more room summary fields, extend `toSummary(...)` and `LiveRoomSummary`
+
+6.4 `src/lib/server/features/live/live.repository.ts`
+
+Possible extension needed for better `/live` room cards.
+
+Current `listRoomsForUser` includes:
+- membership row
+- room
+- latest room session
+
+Possible additions:
+- host relation on room summary query
+- member counts if needed
+
+Recommendation:
+- only extend if the redesigned `/live` page actually needs those values
+- do not add speculative joins
+
+6.5 `src/lib/server/features/live/live.types.ts`
+
+Potential updates:
+- enrich `LiveRoomSummary`
+- keep types aligned with actual page rendering needs
+
+6.6 `src/lib/server/features/dashboard/dashboard.service.ts`
+
+Replace old active livestream query:
+- currently counts from `livestreamSessions`
+
+With new live query:
+- count active records in `liveRoomSessions`
+or active `liveRooms`
+
+Also update any user-facing naming if necessary.
+
+6.7 `src/lib/server/features/livestream/*`
+
+First pass:
+- leave untouched if using soft retirement
+
+Second pass cleanup:
+- remove unused feature code after confirming no imports remain
+
+6.8 `src/lib/server/db/schema/livestream.ts`
+
+Do not remove in the first cutover unless:
+- there is explicit approval to perform DB cleanup now
+- a migration is created and validated
+- no remaining runtime or reporting dependency exists
+
+
+7. Implementation Sequence
+
+Phase 1: Cut over the `/live` route
+- rewrite `src/routes/live/+page.server.ts`
+- rewrite `src/routes/live/+page.svelte`
+- ensure `/live` now lists rooms and creates rooms only
+
+Phase 2: Verify room flow end-to-end
+- create room
+- open room detail
+- add viewer
+- start room
+- connect host stream
+- connect viewer stream
+- end room
+
+Phase 3: Update dashboard metrics
+- move active live counts away from `livestreamSessions`
+
+Phase 4: Cleanup pass
+- remove stale imports and references
+- decide whether old livestream feature remains dormant or is deleted
+
+Recommended PR split:
+- PR 1: route cutover + dashboard metric update
+- PR 2: old livestream feature and DB cleanup
+
+
+8. Testing Plan
+
+8.1 Manual browser tests
+
+Minimum manual scenarios:
+
+1. Authenticated manager opens `/live`
+- sees room list, not provider session form
+- does not see YouTube/Facebook/custom options
+
+2. Manager creates a room
+- new room appears in list
+- room links to `/live/[roomId]`
+
+3. Host opens room page
+- can approve a viewer
+- can start live room
+- camera permission prompt appears
+- local preview appears
+
+4. Approved viewer opens same room page
+- viewer can access the room
+- remote video appears when host is live
+
+5. Non-member user tries to open `/live/[roomId]`
+- access is denied
+
+6. Host ends room
+- viewer sees disconnect/end state
+- room status updates correctly
+
+7. Dashboard summary
+- active live count reflects room/session state, not old livestream table
+
+8.2 Server-side verification
+
+Verify endpoints still behave correctly:
+- `GET /api/live/rooms/[roomId]`
+- `GET /api/live/rooms/[roomId]/connection`
+- `GET /api/live/realtime-token?resourceType=room&resourceId=...`
+
+8.3 Regression checks
+
+Confirm these do not regress:
+- chat realtime token flow
+- media ICE server config reuse
+- auth guards and permission checks
+- navigation link to `/live`
+
+
+9. Risks And Mitigations
+
+Risk 1:
+- `/live` cutover may leave dashboard or other services still reading old livestream data
+
+Mitigation:
+- search all references to `livestreamService`, `livestreamRepository`, and `livestreamSessions`
+- update all user-facing live metrics in the same PR
+
+Risk 2:
+- room polling plus connection state changes could cause repeated reconnect attempts
+
+Mitigation:
+- manually test room status transitions carefully
+- confirm `connectToLiveRoom()` state guards still prevent duplicate connections
+
+Risk 3:
+- deleting old DB schema too early could break hidden dependencies
+
+Mitigation:
+- use soft retirement first
+- drop schema only after import and runtime dependency audit
+
+Risk 4:
+- permission labels and route copy may become inconsistent
+
+Mitigation:
+- keep existing permission keys for now
+- normalize UI language to "live room", "broadcast", and "viewer"
+
+
+10. Non-Goals For This Task
+
+Unless explicitly requested, this task should not include:
+- changing the signaling transport away from Ably
+- introducing SFU or multi-host broadcasting
+- renaming all `view_livestream` / `manage_livestream` permissions
+- redesigning the whole `/live/[roomId]` streaming UI beyond needed fixes
+- immediate destructive DB cleanup of old livestream tables
+
+
+11. Acceptance Criteria
+
+This task is complete when all of the following are true:
+
+- `/live` no longer displays provider-based livestream UI
+- `/live` does not expose YouTube, Facebook, or custom provider options
+- `/live` does not request or store any `embedUrl` value for live broadcasting
+- `/live` creates and lists live rooms using `liveService`
+- room cards navigate to `/live/[roomId]`
+- `/live/[roomId]` remains the only broadcast/watch experience
+- broadcast uses the existing WebRTC + realtime signaling flow
+- dashboard active live metric no longer depends on `livestreamSessions`
+- there are no remaining user-facing references to embed URLs on the live route
+
+
+12. Recommended Immediate Implementation Scope
+
+For the next implementation step, the most pragmatic scope is:
+
+1. Rewrite `/live/+page.server.ts` to use `liveService`
+2. Rewrite `/live/+page.svelte` into a room lobby and room creation page
+3. Remove `embedUrl` and `providerType` from the live route contract and UI
+4. Update dashboard live counts to the room/session model
+5. Leave old `livestream` feature code in place but unused
+6. Verify room creation and host/viewer streaming manually
+
+This achieves the user's requested behavior with the least risk and the highest reuse of already working code.

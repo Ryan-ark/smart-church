@@ -1,20 +1,21 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 
 import type { Actions, PageServerLoad } from './$types';
 
 import { getActor, requireAuth } from '$server/auth/guards';
 import { accessControlService } from '$server/features/access-control/access-control.service';
-import {
-	createLivestreamSchema,
-	updateLivestreamStatusSchema
-} from '$server/features/livestream/livestream.schema';
-import { livestreamService } from '$server/features/livestream/livestream.service';
+import { createLiveRoomSchema } from '$server/features/live/live.schema';
+import { liveService } from '$server/features/live/live.service';
 import { getHttpErrorDetails } from '$server/shared/errors/http-error-map';
 
 export const load: PageServerLoad = async (event) => {
 	const actor = requireAuth(event);
-	const [sessions, canManageLivestream] = await Promise.all([
-		livestreamService.listSessions(actor),
+	const [canViewLivestream, canManageLivestream] = await Promise.all([
+		accessControlService.userHasPermission(
+			actor.userId,
+			actor.role,
+			'view_livestream'
+		),
 		accessControlService.userHasPermission(
 			actor.userId,
 			actor.role,
@@ -22,96 +23,69 @@ export const load: PageServerLoad = async (event) => {
 		)
 	]);
 
+	if (!canViewLivestream) {
+		throw error(403, 'You do not have permission to view live rooms.');
+	}
+
+	const rooms = await liveService.listRooms(actor);
+
 	return {
-		sessions,
-		canManageLivestream,
-		activeSession: sessions.find((session) => session.status === 'live') ?? null
+		rooms,
+		canManageLivestream
 	};
 };
 
 export const actions: Actions = {
-	createSession: async (event) => {
+	createRoom: async (event) => {
 		const actor = getActor(event);
 		if (!actor) {
 			return fail(401, {
-				intent: 'create-livestream',
-				message: 'You must be signed in to create livestream sessions.'
+				intent: 'create-room',
+				message: 'You must be signed in to create live rooms.'
 			});
 		}
 
 		const formData = await event.request.formData();
 		const values = {
-			title: String(formData.get('title') ?? ''),
-			description: String(formData.get('description') ?? ''),
-			providerType: String(formData.get('providerType') ?? 'youtube'),
-			embedUrl: String(formData.get('embedUrl') ?? '')
+			title: String(formData.get('title') ?? '')
 		};
 
-		const parsed = createLivestreamSchema.safeParse(values);
+		const canManageLivestream = await accessControlService.userHasPermission(
+			actor.userId,
+			actor.role,
+			'manage_livestream'
+		);
+
+		if (!canManageLivestream) {
+			return fail(403, {
+				intent: 'create-room',
+				form: values,
+				message: 'You do not have permission to create live rooms.'
+			});
+		}
+
+		const parsed = createLiveRoomSchema.safeParse(values);
 		if (!parsed.success) {
 			return fail(400, {
-				intent: 'create-livestream',
+				intent: 'create-room',
 				form: values,
 				errors: parsed.error.flatten().fieldErrors,
-				message: 'Livestream details are invalid.'
+				message: 'Live room details are invalid.'
 			});
 		}
 
 		try {
-			await livestreamService.createSession(actor, parsed.data);
+			const room = await liveService.createRoom(actor, parsed.data);
 			return {
 				success: true,
-				intent: 'create-livestream'
+				intent: 'create-room',
+				roomId: room.id,
+				message: 'Live room created successfully.'
 			};
 		} catch (caught) {
 			const details = getHttpErrorDetails(caught);
 			return fail(details.status, {
-				intent: 'create-livestream',
-				form: values,
-				errors:
-					(details.details?.fieldErrors as
-						| Record<string, string[] | undefined>
-						| undefined) ?? {},
-				message: details.message
-			});
-		}
-	},
-
-	updateStatus: async (event) => {
-		const actor = getActor(event);
-		if (!actor) {
-			return fail(401, {
-				intent: 'update-livestream',
-				message: 'You must be signed in to update livestream status.'
-			});
-		}
-
-		const formData = await event.request.formData();
-		const values = {
-			sessionId: String(formData.get('sessionId') ?? ''),
-			status: String(formData.get('status') ?? 'draft')
-		};
-
-		const parsed = updateLivestreamStatusSchema.safeParse(values);
-		if (!parsed.success) {
-			return fail(400, {
-				intent: 'update-livestream',
-				form: values,
-				errors: parsed.error.flatten().fieldErrors,
-				message: 'Livestream status update is invalid.'
-			});
-		}
-
-		try {
-			await livestreamService.updateStatus(actor, parsed.data);
-			return {
-				success: true,
-				intent: 'update-livestream'
-			};
-		} catch (caught) {
-			const details = getHttpErrorDetails(caught);
-			return fail(details.status, {
-				intent: 'update-livestream',
+				intent: 'create-room',
 				form: values,
 				errors:
 					(details.details?.fieldErrors as

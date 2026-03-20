@@ -1,0 +1,904 @@
+SMART CHURCH WEB UI IMPLEMENTATION PLAN V5
+
+Date: 2026-03-20
+Project root: c:\Users\LEGION\Documents\React\smart-church
+Reference context:
+- implementation_plan4.txt
+- web_design_ui_ref
+
+Purpose: define a detailed web UI implementation plan based on the reference images in web_design_ui_ref, while keeping the Smart Church web experience aligned with the mobile UI direction established in implementation_plan4.txt.
+
+
+1. Goal
+
+This plan exists to turn the web experience into a proper desktop admin workspace instead of a responsive page stack stretched wider.
+
+The mobile plan established these principles:
+- warm, respectful church tone
+- action-first key flows
+- intentional shape language
+- clear route-specific structures
+- strong focus on scanner, attendance, members, QR, and livestream
+
+The web plan must preserve the same product language while taking advantage of:
+- larger canvases
+- sidebar navigation
+- denser information views
+- multi-panel layouts
+- richer filtering and management controls
+
+This plan uses the web reference images as structural guidance rather than direct visual imitation.
+
+
+2. Relationship To implementation_plan4.txt
+
+The web plan must not become a second brand system.
+
+Use implementation_plan4.txt as the design baseline:
+- same church identity
+- same token family
+- same spacing philosophy
+- same route priorities
+- same product interpretation
+
+Web should feel like the desktop counterpart of the mobile app:
+- more operational
+- more data-rich
+- more persistent navigation
+- less focused on one-task-per-screen than mobile
+
+Shared across mobile and web:
+- church blue as the core brand anchor
+- warm neutrals and white surfaces
+- soft rounded corners
+- restrained gold accent
+- respectful tone
+
+Different on web:
+- more structured grid layouts
+- more visible side navigation
+- more persistent filters and tools
+- larger content regions and parallel panels
+
+
+3. Reference Mapping
+
+The images in web_design_ui_ref should be mapped to Smart Church routes as follows.
+
+3.1 Authentication
+
+Reference:
+- web_design_ui_ref\Authentication\Remote Web 436.png
+
+Main patterns to adopt:
+- split composition with a branded visual panel
+- centered form column
+- minimal field count
+- clean, spacious login surface
+- strong primary button
+
+Map to route:
+- /login
+
+
+3.2 Dashboard
+
+Reference:
+- web_design_ui_ref\Dashboard\Remote Web 46.png
+
+Main patterns to adopt:
+- persistent sidebar
+- top page greeting
+- card-based task and status sections
+- content area built from distinct vertical stacks
+- right-side secondary summary cards
+
+Map to route:
+- /
+
+
+3.3 Member List
+
+Reference:
+- web_design_ui_ref\Member List\Ghost Web 236.png
+
+Main patterns to adopt:
+- large page title
+- utility actions in the header
+- list or table with strong row hierarchy
+- quick search and filter actions in the top-right area
+- educational or secondary guidance area beneath the primary list
+
+Map to routes:
+- /members
+- later: /members/[memberId]
+
+
+3.4 Attendance List
+
+Reference:
+- web_design_ui_ref\Attendance List\ClassDojo Web 73.png
+
+Main patterns to adopt:
+- persistent left context area
+- top horizontal sub-navigation
+- roster-style interaction zone
+- entity cards or attendance targets across the top
+- sticky action bar for save/confirm
+
+Map to routes:
+- /attendance
+- /attendance/logs
+- /attendance/events/[eventId]
+
+
+3.5 QR Card
+
+Reference:
+- web_design_ui_ref\QR card\Foundation Web 2.png
+
+Main patterns to adopt:
+- centered modal treatment
+- background context dimmed
+- QR treated as a transfer/share utility
+- compact supporting controls under the QR
+
+Map to route:
+- /members/[memberId]/qr
+
+
+3.6 Livestream
+
+Reference:
+- web_design_ui_ref\Livestream\Twitch Web 44.png
+
+Main patterns to adopt:
+- content-led media surface
+- left discovery rail
+- central video column
+- right-side realtime/context panel
+- action strip beneath the media
+
+Map to route:
+- /live
+- later optional support for /live/[sessionId] if a dedicated session route is introduced
+
+
+4. Product Interpretation For Web
+
+The web references come from business software, community software, and streaming software. Smart Church should combine their layout strengths without inheriting their product personalities.
+
+The correct adaptation is:
+- use the Remote references for workspace shell and dashboard structure
+- use the Ghost reference for list density, utility bars, and clean row layout
+- use the ClassDojo reference for attendance roster interaction and action persistence
+- use the Foundation reference for QR presentation as a modal utility
+- use the Twitch reference for livestream page composition, not for social tone
+
+The resulting web experience should feel:
+- trustworthy
+- organized
+- calm
+- admin-capable
+- church-specific rather than generic SaaS
+
+
+5. Overall Web Design Direction
+
+5.1 Workspace character
+
+The desktop app should feel like a mission-control workspace for church operations.
+
+That means:
+- persistent left navigation
+- clean content canvas
+- visible section grouping
+- restrained color usage
+- high readability at a distance
+
+The web app should not feel like:
+- a marketing site
+- a generic Tailwind starter
+- a stretched mobile view
+
+
+5.2 Visual hierarchy
+
+Use three major visual levels:
+- structural shell: sidebar, top utility strip, page canvas
+- surface cards: dashboard panels, lists, summaries
+- action emphasis: primary buttons, active filters, live badges
+
+Avoid flooding the interface with equally styled cards.
+
+
+5.3 Color strategy
+
+Use color more sparingly on web than in the mobile dashboard hero.
+
+Recommended usage:
+- church blue for active nav, primary buttons, page accents
+- warm cream or very light neutral for background sections
+- white for content surfaces
+- orange reserved for selected dashboard highlights only if it stays consistent with the mobile hero
+- gold only for small status accents or celebratory details
+
+
+5.4 Shape language
+
+Maintain the rounded visual language from mobile, but slightly tighten it for web.
+
+Recommended radii:
+- shell cards: 20px to 28px
+- lists and secondary cards: 16px to 22px
+- utility controls: 14px to 999px depending on type
+- modal surfaces: 20px to 24px
+
+
+5.5 Typography
+
+Web can support more hierarchy depth than mobile.
+
+Recommended tiers:
+- page title
+- section title
+- row title
+- metadata
+- utility text
+
+Keep body copy concise even on desktop.
+
+
+6. Global Web Shell Changes
+
+Files involved:
+- src/routes/+layout.svelte
+- src/app.css
+- src/lib/ui/styles/tokens.css
+
+6.1 Sidebar redesign
+
+Reference source:
+- Remote dashboard
+- Ghost members
+
+The current sidebar exists but should become more structured and premium.
+
+Target behavior:
+- fixed or sticky left navigation on desktop
+- grouped nav sections
+- active route clearly highlighted
+- church branding at the top
+- current user block anchored low in the rail
+
+Recommended nav groups:
+- Overview
+  - Dashboard
+- Operations
+  - Members
+  - Attendance
+  - QR Scanner
+  - Live
+- Administration
+  - Roles
+  - Users
+
+Optional later:
+- Settings
+- Reports
+
+
+6.2 Top utility bar
+
+Desktop pages should use a lighter top utility row than mobile.
+
+Recommended top-right utilities:
+- search trigger or search field
+- notifications placeholder if needed
+- account chip
+
+Avoid crowding every page with a large top banner.
+
+
+6.3 Desktop content container
+
+Standardize:
+- wider page canvas
+- consistent max width for normal content views
+- optional full-bleed layout for livestream and attendance roster pages
+
+
+7. Route-by-Route Implementation
+
+7.1 Login: /login
+
+Reference source:
+- Remote auth image
+
+Implementation goal:
+Create a split-screen desktop login with a branded visual rail and a focused form panel.
+
+Required structure:
+- left or right branded panel with church pattern, scripture fragment, or church abstract motif
+- centered auth card on the opposite side
+- minimal form fields
+- strong submit button
+- secondary recovery links kept light
+
+Key adaptations for Smart Church:
+- use church branding rather than abstract SaaS branding
+- keep the motif subtle, not loud
+- maintain server validation and session-driven auth flow
+
+Acceptance criteria:
+- login feels distinct from the in-app shell
+- the page is balanced on large screens
+- form remains compact and readable
+
+
+7.2 Dashboard: /
+
+Reference source:
+- Remote dashboard
+
+Implementation goal:
+Turn the dashboard into a real desktop operations home with multiple levels of information.
+
+Required structure:
+- greeting header
+- primary task panel or action queue
+- key summary cards
+- upcoming events section
+- active livestream / team / ministry secondary column
+
+Recommended desktop composition:
+- left main column:
+  - action priorities
+  - upcoming events
+  - attendance activity
+- right support column:
+  - member count
+  - attendance today
+  - active livestream
+  - quick links
+
+Do not simply reuse the current stacked panels.
+
+Dashboard content priorities:
+- next service
+- active livestream state
+- today attendance count
+- quick access to scanner
+- recent operational changes
+
+Acceptance criteria:
+- dashboard helps an admin decide what to do next
+- the scanner and attendance workflows remain one click away
+- side cards provide context without becoming clutter
+
+
+7.3 Members: /members
+
+Reference source:
+- Ghost members
+
+Implementation goal:
+Make members feel like a clean management index with utility controls and a strong list region.
+
+Required structure:
+- large page title
+- utility bar with:
+  - search
+  - filters
+  - create member action
+- primary member table or structured list
+- optional secondary panel for onboarding/help or summary insight
+
+Important product change from current screen:
+- on desktop, do not permanently combine the create form and the member list in a side-by-side split
+- instead:
+  - default to list-first layout
+  - open create member in a modal, sheet, or dedicated route later
+
+Recommended columns:
+- member
+- ministry
+- status
+- contact
+- created or recent attendance
+- actions
+
+Row treatment:
+- avatar or initials
+- strong name
+- member code and email beneath or beside
+- clean status chip
+
+Acceptance criteria:
+- members reads as a directory management screen, not a form-first page
+- search and filter actions sit where an admin expects them
+- table density remains readable
+
+
+7.4 Member QR: /members/[memberId]/qr
+
+Reference source:
+- Foundation QR modal
+
+Implementation goal:
+Present the member QR as a modal-style utility instead of a standalone split page.
+
+Recommended treatment:
+- keep the route for deep linking
+- visually render it as a centered modal card over a dimmed page context
+- include:
+  - member identity
+  - QR code
+  - copy payload
+  - download/share action
+
+Practical recommendation:
+- on desktop, the QR should feel like an inspect/share overlay launched from the member list or member detail
+- the route can still render it directly, but the visual pattern should remain modal-like
+
+Acceptance criteria:
+- QR is the clear focal point
+- supporting actions are available but secondary
+- the route feels intentional, not like a placeholder utility page
+
+
+7.5 Attendance Overview: /attendance
+
+Reference source:
+- ClassDojo attendance
+
+Implementation goal:
+Turn attendance into a desktop operations area with clear event context and task actions.
+
+Required structure:
+- page title and action bar
+- left event or schedule panel
+- central attendance content
+- optional right insight or summary panel
+
+Recommended quick actions:
+- Open scanner
+- View logs
+- Manual attendance
+- Create event
+
+Recommended content composition:
+- top action row
+- upcoming events strip or cards
+- recent attendance table or list
+- active event highlight if implemented later
+
+Acceptance criteria:
+- attendance acts as the home for attendance operations
+- event actions and logs are clearly separated
+- the route supports both overview and rapid action
+
+
+7.6 Attendance Logs: /attendance/logs
+
+Reference source:
+- Ghost utility bar plus ClassDojo operational clarity
+
+Implementation goal:
+Build a strong desktop log browser with persistent filters and a results table.
+
+Required structure:
+- page header
+- utility filter bar with all controls visible on desktop
+- results table or structured rows beneath
+- filter state visible without opening sheets or drawers
+
+Recommended desktop filters:
+- member search
+- event
+- date range
+- status
+- source
+
+Layout guidance:
+- use a sticky or clearly separated filter toolbar
+- present results in a denser grid than mobile
+- reserve secondary notes or details for a trailing column or expandable row
+
+Acceptance criteria:
+- logs feel efficient for back-office auditing
+- filters do not force excessive vertical scrolling
+- the page handles a high number of rows gracefully
+
+
+7.7 Manual Attendance: /attendance/manual
+
+Reference source:
+- structured business form patterns
+
+Implementation goal:
+Use a narrower, focused form page inside the web shell.
+
+Required structure:
+- page heading
+- compact form card
+- event and member selectors on one row where possible
+- segmented or chip-based status selection
+- notes area
+- clear save and cancel actions
+
+Acceptance criteria:
+- this route is fast to complete on desktop
+- the form does not sprawl across the full viewport width
+
+
+7.8 Event Detail / Roster: /attendance/events/[eventId]
+
+Reference source:
+- ClassDojo desktop attendance
+
+Implementation goal:
+Make event detail the primary desktop attendance management surface.
+
+Required structure:
+- event header with title, date, mode, location
+- top stat cluster for present, late, absent, total
+- attendance roster as the main body
+- action bar with scan, manual entry, edit event
+
+Recommended roster behavior:
+- rows should support high scanability
+- status chips should be visible at a glance
+- source and timestamp should be readable but secondary
+
+Optional enhancement:
+- sticky bottom or top action bar for save/update actions if attendance editing is later added
+
+Acceptance criteria:
+- event detail can serve as the central desktop operating screen during live attendance
+- actions are visible without cluttering the roster
+
+
+7.9 Edit Event: /attendance/events/[eventId]/edit
+
+Reference source:
+- Remote auth cleanliness applied to an admin form
+
+Implementation goal:
+Keep event editing in a restrained content width and reduce visual noise.
+
+Required structure:
+- page title
+- contextual subtitle
+- grouped form sections
+- strong save action row
+
+Acceptance criteria:
+- form reads as a professional admin editor
+- wider desktop space is used for clarity, not for unnecessary spread
+
+
+7.10 Scanner: /scanner
+
+Reference context:
+- this route does not have a dedicated web reference image, so it should follow implementation_plan4 scanner principles while using desktop affordances
+
+Implementation goal:
+On desktop, the scanner should be an operations workspace rather than a full-screen mobile camera stage.
+
+Required structure:
+- large central camera panel
+- visible event selector
+- side or lower confirmation area
+- history of recent scans or current result panel
+
+Recommended composition:
+- left main stage:
+  - camera preview
+  - scanner frame
+- right side panel:
+  - event selector
+  - latest scan result
+  - manual entry fallback
+  - duplicate warning states
+
+Acceptance criteria:
+- desktop scanner is efficient for staff at a desk or check-in station
+- manual fallback and scan results are visible without replacing the camera
+
+
+7.11 Live: /live
+
+Reference source:
+- Twitch web
+
+Implementation goal:
+Turn livestream into a desktop media hub with a clear viewer column and a context panel.
+
+Required structure when live:
+- left discovery or session list rail
+- central video and session detail column
+- right prayer/chat/context panel
+
+Required structure when not live:
+- featured empty state in the main media area
+- upcoming or past sessions list
+- create-session controls available for authorized users but visually separated from viewer content
+
+Church adaptation of Twitch patterns:
+- right panel should prioritize:
+  - live prayer requests
+  - service notes
+  - scripture or liturgy context
+  - moderated comments if chat is added later
+- do not imitate gaming stream density or styling
+
+Acceptance criteria:
+- active livestream dominates the middle canvas
+- related interaction lives in the right column
+- discovery or session history lives on the left or beneath the player depending on data density
+
+
+7.12 Roles: /roles
+
+Reference source:
+- desktop admin list patterns from Remote and Ghost
+
+Implementation goal:
+Make roles feel like an administrative registry with clear actions and grouped permission summaries.
+
+Required structure:
+- page title and create action
+- role cards or list rows
+- each role exposes:
+  - name
+  - description
+  - slug
+  - system role state
+  - permission summary
+
+Recommended web enhancement:
+- collapse long permission lists into grouped summaries
+- open full editing on a detail or edit route rather than showing every permission in full height by default
+
+Acceptance criteria:
+- the screen stays readable even with more roles and permissions
+- management actions are visible without making the page noisy
+
+
+7.13 Role Create / Edit: /roles/create and /roles/[roleId]/edit
+
+Reference source:
+- business form patterns
+
+Implementation goal:
+Use a two-region editor:
+- main form and permission matrix
+- side context panel for protections, assignment counts, and guidance
+
+The current edit route already trends this way. The web plan should standardize it.
+
+Required structure:
+- left main content:
+  - role metadata
+  - grouped permission matrix
+- right side context:
+  - system-role policies
+  - assignment summary
+  - destructive actions where allowed
+
+Acceptance criteria:
+- permission editing feels manageable on large screens
+- destructive actions remain visible but not dominant
+
+
+7.14 Users: /users
+
+Reference source:
+- Ghost utility header and clean row layout
+
+Implementation goal:
+Make users a staff management screen with a clear creation panel and directory table.
+
+Recommended composition:
+- left creation panel or modal trigger
+- right larger user directory
+
+Alternative:
+- top utility bar and full-width table, with create user in modal
+
+Key requirement:
+- church role assignment should be easy to inspect and update
+- compatibility auth role should remain visible but de-emphasized
+
+Acceptance criteria:
+- role assignment is fast and low-friction
+- the screen reads as a real admin management surface
+
+
+8. Component-Level Work Needed
+
+8.1 New or refined web primitives
+
+Likely additions or upgrades:
+- desktop sidebar sectioning
+- desktop page header
+- utility action bar
+- table or structured row system
+- filter toolbar
+- modal / dialog surface for QR and maybe create flows
+- split panel layout helpers
+- sticky action bar for attendance operations
+
+
+8.2 Existing component updates
+
+Review and refine:
+- src/lib/ui/components/button.svelte
+- src/lib/ui/components/input.svelte
+- src/lib/ui/components/form-field.svelte
+- src/lib/ui/components/textarea.svelte
+- src/lib/ui/components/empty-state.svelte
+
+Needed for web:
+- stronger size variants
+- clearer table-compatible density
+- better utility-bar fit
+- improved modal and card consistency
+
+
+9. CSS And Token Strategy
+
+9.1 Shared token base
+
+Continue using the same token source as implementation_plan4.txt:
+- src/lib/ui/styles/tokens.css
+- src/app.css
+
+Web should extend the token system, not fork it.
+
+
+9.2 Add web-specific tokens
+
+Add or refine tokens for:
+- sidebar width
+- top utility height
+- content max widths
+- table row density
+- desktop panel spacing
+- elevated modal shadow
+- live layout columns
+
+
+9.3 Route-scoped desktop classes
+
+Keep route-specific treatment localized.
+
+Examples:
+- dashboard-desktop-shell
+- members-index-layout
+- attendance-ops-layout
+- qr-modal-stage
+- live-desktop-shell
+
+
+10. Suggested Execution Order
+
+Phase 1: Shell and global desktop structure
+- refine sidebar
+- refine top utility row
+- standardize page header and content container
+- improve card, table, and modal styling
+
+Phase 2: Highest-value business surfaces
+- /
+- /members
+- /attendance
+- /attendance/logs
+- /attendance/events/[eventId]
+
+Phase 3: Route polish and utility flows
+- /login
+- /members/[memberId]/qr
+- /attendance/manual
+- /attendance/events/[eventId]/edit
+- /scanner
+
+Phase 4: Media and administration
+- /live
+- /roles
+- /roles/create
+- /roles/[roleId]/edit
+- /users
+
+Phase 5: Consistency and refinement
+- modal polish
+- hover and focus states
+- loading states
+- empty states
+- table density adjustments
+
+
+11. File-Level Implementation Targets
+
+Primary route files:
+- src/routes/+layout.svelte
+- src/routes/+page.svelte
+- src/routes/login/+page.svelte
+- src/routes/members/+page.svelte
+- src/routes/members/[memberId]/qr/+page.svelte
+- src/routes/attendance/+page.svelte
+- src/routes/attendance/logs/+page.svelte
+- src/routes/attendance/manual/+page.svelte
+- src/routes/attendance/events/[eventId]/+page.svelte
+- src/routes/attendance/events/[eventId]/edit/+page.svelte
+- src/routes/scanner/+page.svelte
+- src/routes/live/+page.svelte
+- src/routes/roles/+page.svelte
+- src/routes/roles/create/+page.svelte
+- src/routes/roles/[roleId]/edit/+page.svelte
+- src/routes/users/+page.svelte
+
+Shared style and component files:
+- src/app.css
+- src/lib/ui/styles/tokens.css
+- src/lib/ui/components/button.svelte
+- src/lib/ui/components/input.svelte
+- src/lib/ui/components/form-field.svelte
+- src/lib/ui/components/textarea.svelte
+- src/lib/ui/components/empty-state.svelte
+
+
+12. Acceptance Checklist
+
+The web implementation should be considered successful when:
+
+- the desktop app has a clear, persistent workspace shell
+- sidebar navigation feels intentional and grouped
+- dashboard becomes a true operations home
+- members becomes list-first and utility-driven
+- attendance uses stronger operational layouts
+- attendance logs support dense filtering without clutter
+- event detail feels like a live management surface
+- QR presentation feels like a desktop modal utility
+- livestream uses a center-content plus side-panel structure
+- roles and users remain manageable at larger data volume
+- web and mobile clearly belong to the same product family
+
+
+13. Risks To Avoid
+
+- building a separate desktop visual language that conflicts with implementation_plan4.txt
+- keeping all current screens as generic stacked cards on large screens
+- forcing form-first layouts where list-first management is better
+- making livestream too socially noisy instead of church-appropriate
+- using tables everywhere when cards or split panels communicate better
+- using decorative sidebar styling that reduces readability
+
+
+14. Best Next Web Implementation Pass
+
+The strongest first desktop implementation pass is:
+
+1. redesign the desktop shell and sidebar
+2. rebuild the dashboard into a multi-panel workspace
+3. convert members into a utility-first directory layout
+4. upgrade attendance and event detail into operational layouts
+5. shift QR into a modal-style presentation
+
+Reason:
+- these changes define the web product fastest
+- they also create the foundation the rest of the admin screens can follow
+
+
+15. Final Summary
+
+The web reference folder points to a clear desktop direction:
+- structured sidebar workspace
+- utility-heavy management headers
+- denser list and table regions
+- modal QR interactions
+- central-media livestream composition
+
+The web UI should not merely be responsive.
+It should feel like the desktop operating center for Smart Church, while still using the same visual family and product priorities defined in implementation_plan4.txt.

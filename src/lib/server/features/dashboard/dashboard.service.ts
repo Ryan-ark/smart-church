@@ -4,7 +4,7 @@ import { getDb } from '$server/db/client';
 import {
 	attendanceRecords,
 	churchEvents,
-	livestreamSessions
+	liveRoomSessions
 } from '$server/db/schema';
 import { memberQueries } from '$server/features/members/member.queries';
 
@@ -36,13 +36,16 @@ export const dashboardService = {
 					.then((rows) => rows[0]?.value ?? 0),
 				db
 					.select({ value: count() })
-					.from(livestreamSessions)
-					.where(eq(livestreamSessions.status, 'live'))
+					.from(liveRoomSessions)
+					.where(eq(liveRoomSessions.status, 'live'))
 					.then((rows) => rows[0]?.value ?? 0),
 				db.query.churchEvents.findMany({
 					where: and(
 						gte(churchEvents.eventDate, today.start),
-						lt(churchEvents.eventDate, new Date(today.start.getTime() + 1000 * 60 * 60 * 24 * 14))
+						lt(
+							churchEvents.eventDate,
+							new Date(today.start.getTime() + 1000 * 60 * 60 * 24 * 14)
+						)
 					),
 					orderBy: (table, { asc }) => [asc(table.eventDate)],
 					limit: 3
