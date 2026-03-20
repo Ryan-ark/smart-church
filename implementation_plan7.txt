@@ -1,0 +1,563 @@
+IMPLEMENTATION PLAN 7
+Shadcn-Svelte migration plan for dashboard sidebar, dialogs, login, and future UI usage
+
+Status
+- Planning only.
+- No implementation is included in this document.
+- This plan is based on the current codebase state on 2026-03-20.
+
+Primary goal
+- Replace the current custom dashboard shell, dialog patterns, and login screen with shadcn-svelte based UI.
+- Keep the installed shadcn-svelte components available for future development, not just one-off route rewrites.
+- Avoid breaking existing auth, form actions, permission gating, and route structure.
+
+Requested blocks
+- Dashboard/sidebar: `pnpm dlx shadcn-svelte@latest add sidebar-10`
+- Dialogs: `pnpm dlx shadcn-svelte@latest add sidebar-13`
+- Login: `pnpm dlx shadcn-svelte@latest add login-02`
+
+Important clarification
+- `sidebar-13` is a block example described by shadcn-svelte as "a sidebar in a dialog", not a general-purpose dialog system by itself.
+- For real dialog migration, the implementation should install and use the actual `dialog` component primitives as the foundation, then optionally borrow layout ideas from `sidebar-13`.
+- Practical result:
+  - use `sidebar-10` as the starting point for the authenticated app shell
+  - use `login-02` as the starting point for `/login`
+  - use `dialog` primitives for app dialogs
+  - optionally add `sidebar-13` if you specifically want the settings-style dialog pattern for future use
+
+Current codebase assessment
+
+1. Framework and styling baseline
+- App is SvelteKit with Svelte 5 and Tailwind CSS 3.
+- Global CSS lives in `src/app.css`.
+- Tailwind config lives in `tailwind.config.ts`.
+- There is no existing `components.json`.
+- There is no existing shadcn-svelte install footprint in the repo.
+- There is no current `src/lib/components/ui` registry structure.
+
+2. Existing design system
+- The app currently uses a custom UI layer under `src/lib/ui/components`.
+- Current reusable primitives include:
+  - `button.svelte`
+  - `input.svelte`
+  - `textarea.svelte`
+  - `form-field.svelte`
+  - `empty-state.svelte`
+- Global design tokens are in `src/lib/ui/styles/tokens.css`.
+- Layout and utility styles are heavily centralized in `src/app.css`.
+- Many routes rely on shared CSS classes like:
+  - `app-shell`
+  - `sidebar-shell`
+  - `topbar-shell`
+  - `section-card`
+  - `desktop-surface`
+  - `modal-backdrop`
+  - `modal-shell`
+  - `modal-card`
+
+3. Existing layout implementation
+- Authenticated shell is fully custom in `src/routes/+layout.svelte`.
+- Navigation, route titles, mobile bottom nav, top bar, and signed-in user panel are all embedded in that file.
+- Permission-based navigation visibility comes from `src/routes/+layout.server.ts`.
+- This is the main replacement point for `sidebar-10`.
+
+4. Existing login implementation
+- `/login` is custom in `src/routes/login/+page.svelte`.
+- It depends on the custom `Button` and `Input` components.
+- Existing server action and validation behavior must remain intact.
+- This is the main replacement point for `login-02`.
+
+5. Existing dialog usage
+- There is no shared dialog component yet.
+- Dialog-like overlays are implemented directly in route files with boolean state and modal CSS.
+- Confirmed current dialog-style usages:
+  - `src/routes/attendance/+page.svelte`
+    - create event modal
+  - `src/routes/members/+page.svelte`
+    - create member modal
+  - `src/routes/members/[memberId]/qr/+page.svelte`
+    - QR card presented in modal-like layout
+- These are the main replacement points for shadcn `Dialog`.
+
+6. Existing route dependency spread
+- Many routes import `$ui/components/*`.
+- This means a partial migration is possible, but full visual consistency will require a second pass across forms, empty states, tables, badges, and toolbars.
+
+7. Package manager note
+- The repo currently contains `package-lock.json` and no visible `pnpm-lock.yaml`.
+- Before implementation, decide whether to:
+  - keep npm as the main package manager and use `pnpm dlx` only for the shadcn CLI, or
+  - fully switch the repo to pnpm
+- Recommendation:
+  - keep the existing package manager for project installs unless you explicitly want to standardize the entire repo on pnpm
+  - using `pnpm dlx` for the CLI is fine, but dependency lockfile churn must be managed deliberately
+
+Reference guidance reviewed
+- shadcn-svelte SvelteKit installation docs:
+  - `pnpm dlx shadcn-svelte@latest init`
+  - configure `components.json`
+  - global CSS path can be `src/app.css`
+- shadcn-svelte sidebar docs:
+  - sidebar requires base sidebar color tokens in CSS
+  - sidebar is built from composable primitives under `ui/sidebar`
+- shadcn-svelte blocks docs:
+  - `login-02` exists
+  - `sidebar-13` exists and is specifically a sidebar-in-dialog/settings-style example
+
+Migration strategy
+- Do this as a staged design-system migration, not a single block copy-paste.
+- The safe sequence is:
+  1. bootstrap shadcn-svelte into the repo
+  2. align tokens and utility helpers
+  3. replace the authenticated app shell
+  4. replace the login page
+  5. replace route-level modal implementations with shared dialog primitives
+  6. progressively migrate custom form and display primitives for future consistency
+
+Phase 0: Pre-implementation checks
+
+Objectives
+- confirm repo package manager approach
+- confirm shadcn-svelte init target paths
+- create a migration boundary so existing routes keep compiling while the new system is introduced
+
+Tasks
+- verify `pnpm` availability locally
+- verify shadcn CLI compatibility with current Tailwind v3 stack
+- confirm aliases to use in `components.json`
+- confirm whether generated components should live under:
+  - `$lib/components`
+  - `$lib/components/ui`
+  - `$lib/components/blocks`
+
+Recommended `components.json` direction
+- lib alias: `$lib`
+- components alias: `$lib/components`
+- ui alias: `$lib/components/ui`
+- utils alias: `$lib/utils`
+- hooks alias: `$lib/hooks`
+- CSS entry: `src/app.css`
+- tailwind config: `tailwind.config.ts`
+
+Expected files created in this phase
+- `components.json`
+- `src/lib/utils.ts` or `src/lib/utils/index.ts` depending on CLI output
+- `src/lib/components/ui/*`
+
+Risks
+- CLI may modify `src/app.css` in a way that overwrites current tokens if accepted blindly
+- generated theme tokens may conflict with existing custom token names
+
+Mitigation
+- treat `src/app.css` merge as a manual integration step
+- preserve current church-specific tokens while adding shadcn token variables in parallel
+
+Phase 1: Install shadcn-svelte foundation
+
+Target outcome
+- the project can consume shadcn-svelte primitives and blocks without breaking the current app
+
+Proposed commands
+- `pnpm dlx shadcn-svelte@latest init`
+- `pnpm dlx shadcn-svelte@latest add sidebar`
+- `pnpm dlx shadcn-svelte@latest add dialog`
+- `pnpm dlx shadcn-svelte@latest add button input textarea label card separator sheet breadcrumb avatar badge dropdown-menu`
+- `pnpm dlx shadcn-svelte@latest add sidebar-10`
+- `pnpm dlx shadcn-svelte@latest add sidebar-13`
+- `pnpm dlx shadcn-svelte@latest add login-02`
+
+Why install both primitives and blocks
+- blocks are examples and scaffolds
+- primitives are the reusable long-term foundation
+- installing only blocks would make future UI work inconsistent and harder to maintain
+
+Likely dependency additions
+- shadcn-svelte support dependencies
+- `@lucide/svelte`
+- class merge helpers such as `clsx` and `tailwind-merge`
+- animation utility package depending on current CLI output
+- Bits UI related dependencies if pulled by generated components
+
+Files likely affected
+- `package.json`
+- lockfile
+- `src/app.css`
+- `tailwind.config.ts`
+- new files under `src/lib/components`
+- new utility helpers under `src/lib/utils`
+
+Phase 2: Theme and token alignment
+
+Target outcome
+- shadcn components look intentional inside the current Smart Church visual direction
+- old and new components can coexist during migration
+
+Current issue
+- current design system uses custom tokens like:
+  - `--color-canvas`
+  - `--color-surface`
+  - `--color-brand`
+  - `--color-line`
+- shadcn-svelte expects theme tokens closer to:
+  - `--background`
+  - `--foreground`
+  - `--card`
+  - `--primary`
+  - `--border`
+  - `--ring`
+  - sidebar-specific tokens
+
+Implementation direction
+- add shadcn token variables alongside the current token system
+- map Smart Church colors into shadcn token names instead of replacing the whole theme immediately
+- add sidebar-specific tokens required by the sidebar primitives
+
+Files to update
+- `src/app.css`
+- possibly `src/lib/ui/styles/tokens.css` if token ownership is consolidated there
+- `tailwind.config.ts` only if shadcn install does not already provide needed theme hooks
+
+Recommended approach
+- keep current brand palette and typography
+- do not accept a generic grayscale shadcn theme as-is
+- map:
+  - primary -> church brand
+  - muted/accent -> current canvas and brand-soft system
+  - destructive -> current danger token
+  - sidebar tokens -> a deliberate adaptation of the existing shell colors
+
+Risks
+- visual mismatch if both token systems are active but not aligned
+- utility class behavior changes if global CSS is overwritten
+
+Mitigation
+- add new variables without deleting old ones in the first pass
+- test login, layout, buttons, forms, and overlays after each theme merge
+
+Phase 3: Introduce a shared app-shell architecture
+
+Target outcome
+- navigation and shell logic move out of `src/routes/+layout.svelte` into reusable components based on the shadcn sidebar system
+
+Why this is necessary
+- `sidebar-10` is not a drop-in replacement for the current layout file
+- current layout mixes:
+  - auth-state branching
+  - nav construction
+  - icon rendering
+  - mobile nav
+  - top header
+  - route metadata
+- this logic should be split before or during the sidebar migration
+
+Recommended component breakdown
+- `src/lib/components/app/app-sidebar.svelte`
+- `src/lib/components/app/app-header.svelte`
+- `src/lib/components/app/app-breadcrumb.svelte`
+- `src/lib/components/app/mobile-nav.svelte`
+- `src/lib/components/app/user-nav.svelte`
+- `src/lib/components/app/route-header.svelte`
+
+Data contract to preserve
+- keep `src/routes/+layout.server.ts` as the source for auth and permission data
+- continue to derive nav visibility from `data.auth.permissions`
+- preserve current route metadata behavior, but move it into a helper or dedicated component
+
+Layout migration tasks
+- wrap authenticated pages in `Sidebar.Provider`
+- build an app sidebar from the `sidebar-10` structure
+- replace the custom `<aside class="sidebar-shell">`
+- replace the custom top bar with shadcn-compatible header composition
+- decide whether to keep or remove the current mobile bottom nav
+
+Recommendation on mobile nav
+- do not port the current mobile bottom nav into the first sidebar migration pass
+- first stabilize the desktop and tablet authenticated shell using shadcn sidebar + inset layout
+- then decide whether mobile should use:
+  - a bottom nav retained from the current app
+  - a sheet/drawer navigation pattern
+  - the responsive sidebar behavior from shadcn
+
+Files most likely to change
+- `src/routes/+layout.svelte`
+- new app shell components under `src/lib/components/app`
+- `src/app.css`
+
+Phase 4: Replace `/login` with `login-02`
+
+Target outcome
+- `/login` uses shadcn-svelte form primitives and the `login-02` block structure while preserving existing server-side behavior
+
+Current login constraints
+- server action behavior already works
+- form values and validation messages are returned from actions
+- hidden `next` input must remain
+
+Migration tasks
+- install `login-02`
+- adapt generated block files to Smart Church branding
+- replace static sample branding/content with real app copy and logo usage
+- wire generated form fields to existing `form` action feedback
+- preserve:
+  - `email`
+  - `password`
+  - hidden `next`
+  - field-level errors
+  - top-level message
+
+Design direction
+- keep the strong church brand identity
+- avoid shipping the stock `Acme Inc.` sample visuals
+- replace placeholder illustration/image with:
+  - a church-specific photo/graphic, or
+  - a branded abstract panel if no approved image asset exists
+
+Files most likely to change
+- `src/routes/login/+page.svelte`
+- generated login form block components under `src/lib/components`
+- `src/app.css`
+- possibly static assets if a real login visual is introduced
+
+Phase 5: Replace ad hoc modals with shared `Dialog` components
+
+Target outcome
+- dialogs become reusable, accessible, and consistent
+
+Current modal debt
+- route files manually manage overlay, shell, card, close button, and state
+- accessibility is limited compared with structured dialog primitives
+- there is no shared dialog API
+
+Recommended dialog migration targets in order
+1. `src/routes/attendance/+page.svelte`
+   - create event modal
+2. `src/routes/members/+page.svelte`
+   - create member modal
+3. `src/routes/members/[memberId]/qr/+page.svelte`
+   - modal-like QR card presentation
+
+Implementation direction
+- install and use `Dialog` primitives
+- create reusable wrappers only if they reduce duplication
+- keep form body content close to each route at first
+- optionally introduce:
+  - `FormDialog`
+  - `QrDialog`
+  after the first two migrations prove the pattern
+
+Where `sidebar-13` fits
+- `sidebar-13` should be treated as a future "settings dialog" or "rich side-panel dialog" reference block
+- it should not replace ordinary create-member/create-event modals directly unless the UX actually calls for a sidebar-in-dialog pattern
+- likely best use in this app:
+  - future settings/admin configuration view
+  - future member detail side panel
+  - future event detail editing shell
+
+Files most likely to change
+- `src/routes/attendance/+page.svelte`
+- `src/routes/members/+page.svelte`
+- `src/routes/members/[memberId]/qr/+page.svelte`
+- new shared dialog helpers under `src/lib/components/app` or `src/lib/components/shared`
+- `src/app.css`
+
+Phase 6: Migrate the current custom primitives to shadcn-based app primitives
+
+Target outcome
+- future pages stop depending on the hand-rolled `$ui/components` set
+
+Current state
+- many routes import:
+  - `$ui/components/button.svelte`
+  - `$ui/components/input.svelte`
+  - `$ui/components/textarea.svelte`
+  - `$ui/components/form-field.svelte`
+  - `$ui/components/empty-state.svelte`
+
+Recommended strategy
+- do not delete the current `$ui/components` directory immediately
+- first create a compatibility layer or route-by-route migration path
+
+Two viable approaches
+
+Approach A: direct route migration
+- change routes to import shadcn components directly
+- best for correctness and clear ownership
+- more file churn
+
+Approach B: compatibility wrapper layer
+- keep existing `$ui/components/*` import paths for a transition period
+- internally reimplement those files using shadcn primitives
+- less route churn in the short term
+- can become awkward if the old custom API differs too much from shadcn composition
+
+Recommendation
+- use a hybrid approach
+- direct migration for layout, login, and dialogs
+- compatibility wrappers for simple primitives such as:
+  - button
+  - input
+  - textarea
+- avoid wrapping complex shadcn APIs too aggressively
+
+Likely future components to standardize
+- Button
+- Input
+- Textarea
+- Label
+- Card
+- Badge
+- Table
+- Dialog
+- Sheet
+- Breadcrumb
+- Avatar
+- Empty state pattern using Card + icon + text composition
+
+Phase 7: Page-level alignment after shell migration
+
+Target outcome
+- dashboard pages look coherent inside the new shell rather than like old surfaces placed inside a new sidebar
+
+Why this phase matters
+- even after replacing the shell, most pages still use custom `section-card`, `metric-card`, `aside-card`, `badge-*`, and data-table classes
+- without cleanup, the app will look half-migrated
+
+Priority pages for second-pass alignment
+1. `/`
+   - dashboard home
+2. `/attendance`
+   - has modal usage and many surface patterns
+3. `/members`
+   - has modal usage, filtering, and table/list patterns
+4. `/users`
+   - admin-heavy forms and lists
+5. `/live`
+   - large surface composition and right rail
+
+Recommended page primitives to introduce
+- `PageSection`
+- `PageHeader`
+- `StatCard`
+- `EmptyPanel`
+- `DataTableShell`
+- `FilterToolbar`
+
+This should not be done before the shell/dialog/login migration
+- otherwise too many variables change at once
+
+Detailed file impact forecast
+
+Core setup files
+- `package.json`
+- lockfile
+- `components.json`
+- `tailwind.config.ts`
+- `src/app.css`
+- `svelte.config.js` only if alias adjustments are needed
+
+Likely new component locations
+- `src/lib/components/ui/*`
+- `src/lib/components/app/*`
+- `src/lib/components/blocks/*` if block files are organized separately
+- `src/lib/utils/*`
+
+Existing files likely to be refactored
+- `src/routes/+layout.svelte`
+- `src/routes/login/+page.svelte`
+- `src/routes/attendance/+page.svelte`
+- `src/routes/members/+page.svelte`
+- `src/routes/members/[memberId]/qr/+page.svelte`
+- later:
+  - `src/routes/+page.svelte`
+  - `src/routes/users/+page.svelte`
+  - `src/routes/live/+page.svelte`
+
+Suggested implementation order
+
+Step 1
+- initialize shadcn-svelte safely
+- commit or checkpoint before theme merges
+
+Step 2
+- add shadcn primitives and required block files
+- inspect generated files before using them
+
+Step 3
+- integrate theme tokens into `src/app.css`
+- make old and new components visually compatible
+
+Step 4
+- refactor authenticated shell into reusable app components
+- migrate `src/routes/+layout.svelte` to use the new sidebar shell
+
+Step 5
+- replace `/login` with the `login-02`-based implementation
+
+Step 6
+- replace route-local modals with `Dialog`
+
+Step 7
+- migrate the custom primitive layer progressively
+
+Step 8
+- perform page-level polish on high-traffic routes
+
+Validation checklist
+
+Build and type checks
+- `npm run check`
+- `npm run test`
+- `npm run build`
+
+Manual QA for shell
+- login page renders correctly on desktop and mobile
+- authenticated layout loads without hydration issues
+- sidebar open/close behavior works
+- permission-based nav items remain correct
+- route headers still show correct titles/back links
+- logout still works
+
+Manual QA for dialogs
+- create member dialog opens/closes correctly
+- create event dialog opens/closes correctly
+- keyboard focus is trapped correctly
+- escape closes dialogs where appropriate
+- validation errors still render
+- successful form submissions still refresh the page state correctly
+
+Manual QA for styling
+- sidebar colors match the Smart Church brand
+- current fonts remain intentional
+- no major regressions in contrast or spacing
+- page content does not clip under inset/sidebar wrappers
+- mobile layout does not fight with the old bottom nav if that remains temporarily
+
+Open decisions to resolve during implementation
+- whether to keep the current mobile bottom nav
+- whether to fully standardize on pnpm or keep npm lockfile ownership
+- whether to keep the existing `$ui/components` API as wrappers during transition
+- whether `sidebar-13` should actually be installed now or deferred until a real settings-style dialog is needed
+
+Recommended implementation boundary for the next execution pass
+- include:
+  - shadcn initialization
+  - theme integration
+  - authenticated layout/sidebar migration
+  - login migration
+  - shared dialog installation
+  - migration of attendance and members create dialogs
+- defer:
+  - full route-by-route primitive migration across every page
+  - broad cleanup of all old CSS utilities
+  - optional advanced `sidebar-13` settings dialog unless a concrete destination is chosen
+
+Bottom-line recommendation
+- Yes, this migration is feasible and worthwhile.
+- The correct implementation is not "drop in three blocks and replace everything instantly".
+- The correct implementation is:
+  - install shadcn-svelte properly
+  - align theme tokens
+  - rebuild the app shell around `sidebar-10`
+  - rebuild login around `login-02`
+  - rebuild dialogs around `Dialog`, with `sidebar-13` treated as an optional advanced reference block
+  - then progressively replace the remaining custom primitives so future pages use the same system

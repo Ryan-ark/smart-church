@@ -1,0 +1,470 @@
+IMPLEMENTATION PLAN 8
+Exact shadcn-svelte dark-mode alignment and block-fidelity plan
+
+Status
+- Planning only.
+- Do not implement from this file directly without a separate execution pass.
+- This plan is a corrective plan after reviewing the current implementation against the requested shadcn-svelte visual direction and the provided screenshot.
+
+Primary objective
+- Make the app look like actual shadcn-svelte blocks and primitives, not a custom theme inspired by them.
+- Move the application toward the exact dark, neutral, high-contrast shadcn style shown in the screenshot.
+- Stop overriding shadcn button, input, card, and layout styles with the old Smart Church wrapper system where visual parity matters.
+
+Reference target
+- The screenshot corresponds to the shadcn-svelte block family around `dashboard-01`, not the current customized shell.
+- Relevant latest docs reviewed:
+  - blocks library showing `routes/dashboard-01/+page.svelte`
+  - dark mode docs recommending `mode-watcher`
+  - sidebar docs with required sidebar dark tokens
+  - shadcn docs statement that the library gives you the actual component code
+
+Current review findings
+
+1. The current app is not visually "exact shadcn"
+- shadcn primitives are installed in `src/lib/components/ui/*`
+- but major route surfaces still render through the old app-specific wrapper/design layer
+- examples:
+  - `src/routes/+page.svelte`
+  - `src/routes/attendance/+page.svelte`
+  - `src/routes/members/+page.svelte`
+  - `src/lib/ui/components/button.svelte`
+  - `src/lib/ui/components/input.svelte`
+  - `src/lib/ui/components/textarea.svelte`
+
+2. The current theme is still driven by the old Smart Church palette
+- `src/app.css` still maps shadcn tokens to the older warm/light brand system
+- light theme remains the default
+- gradients, gold tones, and custom canvas colors still dominate the shell
+- this is the opposite of the screenshot's neutral dark mode
+
+3. The dashboard itself is not the shadcn block from the screenshot
+- the screenshot shows a shadcn dashboard block layout with:
+  - dark sidebar
+  - dark inset content area
+  - section cards
+  - chart region
+  - block-level spacing and typography
+- current `/` route still uses the old custom dashboard implementation in `src/routes/+page.svelte`
+- therefore the app can never match the screenshot until the page itself is replaced
+
+4. The wrapper layer still overrides exact shadcn appearance
+- `src/lib/ui/components/button.svelte` uses `buttonVariants` but then adds custom sizing, rounded-full styling, borders, colors, and shadows
+- `src/lib/ui/components/input.svelte` and `textarea.svelte` also impose custom border radius and colors
+- this means buttons and fields do not visually match generated shadcn components
+
+5. The current shell only partially uses generated sidebar code
+- the shell now uses shadcn sidebar primitives
+- but the top bar, nav composition, route header, and card/page styling are still custom
+- the screenshot target is closer to a full block composition, not just a sidebar primitive swap
+
+6. The generated blocks were installed, but not adopted as the visible source of truth
+- installed/generated:
+  - `sidebar-10`
+  - `sidebar-13`
+  - `login-02`
+- not installed for the shown screenshot:
+  - `dashboard-01`
+- the current implementation adapted pieces from generated files but did not preserve block fidelity for the page layer
+
+Bottom-line diagnosis
+- The current work is a hybrid migration.
+- It is technically using shadcn infrastructure, but it is not using the exact shadcn block styling end-to-end.
+- To satisfy the new requirement, the next implementation pass must optimize for exact block fidelity over preserving the previous Smart Church visual language.
+
+Decision for the next pass
+
+Core direction
+- Treat shadcn blocks and primitives as the primary UI source of truth.
+- Demote the old `$ui/components` wrapper layer from "render layer" to either:
+  - temporary compatibility only, or
+  - full removal from target routes.
+
+Dark mode direction
+- Default the authenticated application to dark mode in the shadcn style family.
+- Do not continue using the current warm light-first palette for the main shell.
+
+Exactness rule
+- For target routes and shell surfaces, do not restyle shadcn primitives into old custom shapes.
+- Prefer using generated component markup and class structure with only:
+  - content replacement
+  - data wiring
+  - permission gating
+  - minimal safe spacing adjustments
+
+Implementation scope for the next execution pass
+
+In scope
+- install and adopt `dashboard-01`
+- install `mode-watcher`
+- convert the shell and core routes to dark shadcn-first styling
+- stop using custom wrapper styling for buttons/inputs on target routes
+- preserve server logic and permissions
+
+Out of scope
+- preserving the previous Smart Church warm visual identity
+- partial approximation of the screenshot
+- broad brand-specific restyling before exact shadcn parity is achieved
+
+Required new command additions
+
+Already installed
+- `pnpm dlx shadcn-svelte@latest add sidebar`
+- `pnpm dlx shadcn-svelte@latest add dialog`
+- `pnpm dlx shadcn-svelte@latest add login-02`
+- `pnpm dlx shadcn-svelte@latest add sidebar-10`
+- `pnpm dlx shadcn-svelte@latest add sidebar-13`
+
+Must add next
+- `pnpm dlx shadcn-svelte@latest add dashboard-01`
+- `npm i mode-watcher`
+
+Rationale
+- The screenshot target is a dashboard block, not just a sidebar block.
+- `dashboard-01` gives the exact block composition needed for:
+  - shell proportions
+  - section layout
+  - card rhythm
+  - chart/table alignment
+  - overall dark look
+
+Phase 1: Re-baseline the theme to true shadcn dark mode
+
+Goal
+- move from a custom light/warm mapped theme to an exact shadcn-style dark neutral theme
+
+Current problem
+- `src/app.css` currently maps tokens to the old Smart Church palette
+- the app body also applies custom gradients and decorative canvas effects
+- this makes even correct shadcn components look "off-brand from shadcn"
+
+Required changes
+- install and use `ModeWatcher` in the root layout
+- decide one of these behaviors:
+  - force dark mode as the default app mode and persist it
+  - or hardcode dark mode initially if the user wants the screenshot style everywhere
+- replace current token mapping with shadcn-style neutral dark token values
+- add exact sidebar dark token values from shadcn sidebar docs
+- remove or disable the current warm body gradients and canvas background for the main shell
+
+Files likely to change
+- `src/app.css`
+- `src/routes/+layout.svelte`
+- possibly a future theme helper if mode handling is centralized
+
+What should be removed or reduced
+- custom warm/orange/gold gradients
+- old `bg-canvas` primary body identity for authenticated shell
+- Smart Church-specific accent remapping that changes shadcn defaults too aggressively
+
+What should remain
+- app copy
+- app data
+- auth flow
+- permissions
+- route structure
+
+Phase 2: Replace the dashboard home page with the actual dashboard block
+
+Goal
+- make `/` visually match the screenshot and the shadcn dashboard block structure
+
+Current problem
+- `src/routes/+page.svelte` is still the old handcrafted dashboard
+- even with shadcn buttons it will not match the screenshot
+
+Implementation direction
+- add `dashboard-01`
+- compare generated files from the block
+- use the generated block composition as the starting point for `/`
+- wire in real church dashboard data instead of sample metrics
+
+Expected block parts
+- `AppSidebar`
+- `SiteHeader`
+- `SectionCards`
+- `ChartAreaInteractive`
+- `DataTable`
+- supporting sample data files or chart configs
+
+Adoption strategy
+- copy the block structure exactly first
+- then swap sample text and data with:
+  - attendance today
+  - total members
+  - live rooms
+  - upcoming events
+- preserve block card shapes, spacing, chart layout, and typography
+
+Files likely to change
+- `src/routes/+page.svelte`
+- new generated block components under `src/lib/components/*`
+- supporting data/chart files added by the CLI
+
+Phase 3: Rebuild the authenticated shell from the block, not a custom hybrid
+
+Goal
+- make the authenticated shell look like shadcn dashboard blocks, not a custom shell using shadcn internals
+
+Current problem
+- `src/routes/+layout.svelte` is still custom-composed
+- `src/lib/components/app-sidebar.svelte` is custom-composed
+- `src/lib/components/nav-actions.svelte` is custom-composed
+
+Corrective direction
+- use the generated `dashboard-01` and `sidebar-10` composition patterns directly
+- preserve permission logic and route metadata, but keep the block structure and class patterns as intact as possible
+
+Recommended strategy
+- keep server-side data loading in `src/routes/+layout.server.ts`
+- replace the current shell markup with block-faithful components:
+  - exact sidebar menu structure
+  - exact header spacing and borders
+  - exact inset layout behavior
+- only change:
+  - nav labels
+  - nav hrefs
+  - icons
+  - visibility rules
+  - signed-in user information
+
+Important rule
+- do not add legacy utility classes like `page-header`, `section-card`, `desktop-surface` to the new shell unless strictly necessary
+- use block-provided classes first
+
+Files likely to change
+- `src/routes/+layout.svelte`
+- `src/lib/components/app-sidebar.svelte`
+- `src/lib/components/nav-actions.svelte`
+- possibly new `site-header.svelte` and related block files from `dashboard-01`
+
+Phase 4: Replace wrapper-based primitives with direct shadcn primitives on target routes
+
+Goal
+- remove the visual drift caused by custom wrapper styling
+
+Current problem
+- old wrappers deliberately reshape buttons, inputs, and textareas
+- current examples:
+  - `src/lib/ui/components/button.svelte`
+  - `src/lib/ui/components/input.svelte`
+  - `src/lib/ui/components/textarea.svelte`
+
+Why this matters
+- even if the shell is correct, target pages will still look non-shadcn if they render through these wrappers
+
+Required change
+- for routes being migrated to exact shadcn appearance, stop importing:
+  - `$ui/components/button.svelte`
+  - `$ui/components/input.svelte`
+  - `$ui/components/textarea.svelte`
+  - `$ui/components/form-field.svelte`
+- import directly from:
+  - `$lib/components/ui/button`
+  - `$lib/components/ui/input`
+  - `$lib/components/ui/textarea`
+  - `$lib/components/ui/label`
+  - `$lib/components/ui/field`
+  - other real shadcn primitives
+
+Transition rule
+- the wrapper layer may remain temporarily for non-target routes
+- but `/`, `/login`, `/attendance`, `/members`, and the shell should stop depending on it
+
+Optional fallback
+- if wrappers are kept, they must become thin pass-through wrappers with no visual overrides
+- but direct imports are preferred for exactness
+
+Phase 5: Rebuild login to match the exact `login-02` block look
+
+Goal
+- use the actual `login-02` visual composition with dark-mode compatibility
+
+Current problem
+- `/login` uses a custom adapted login composition
+- it is cleaner than before, but still not exact block fidelity
+
+Implementation direction
+- reopen the generated `login-02` route/component source
+- use its structure as the baseline
+- replace sample branding/content only
+- keep the block's spacing, card width, and field/button usage
+
+Dark mode direction
+- ensure login also supports the dark neutral shadcn theme
+- do not keep the old warm gradient hero as the default look if exact screenshot parity is the target
+
+Preserve
+- server action behavior
+- hidden `next` input
+- returned error messages
+- field-level validation
+
+Files likely to change
+- `src/routes/login/+page.svelte`
+- `src/lib/components/login-form.svelte`
+
+Phase 6: Rebuild dialogs using exact shadcn dialog composition
+
+Goal
+- make dialogs look like shadcn dialogs, not old custom forms dropped into a dialog container
+
+Current problem
+- `attendance` and `members` now use `Dialog`, but the content inside still follows the old custom forms and spacing model
+- selects and form-field styling still rely on old classes
+
+Required changes
+- convert dialog body forms to shadcn fields:
+  - `Field`
+  - `Label`
+  - `Input`
+  - `Textarea`
+  - proper button variants
+- replace the current custom select classes with shadcn-compatible select or native select component styling
+- remove rounded-old-theme utility styling inside dialog content
+
+Files likely to change
+- `src/routes/attendance/+page.svelte`
+- `src/routes/members/+page.svelte`
+- potentially `src/routes/members/[memberId]/qr/+page.svelte`
+
+Phase 7: Remove old page utility classes from target routes
+
+Goal
+- prevent the old design language from leaking into the shadcn dark interface
+
+Current problem
+- routes still use old utility classes such as:
+  - `workspace-page`
+  - `page-header`
+  - `section-card`
+  - `metric-card`
+  - `aside-card`
+  - `badge-brand`
+  - `badge-muted`
+  - `desktop-surface`
+
+Required direction
+- on target routes, stop relying on those classes
+- replace them with:
+  - shadcn cards
+  - shadcn badges
+  - block-local layout classes from the generated examples
+  - direct Tailwind classes matching the installed block markup
+
+Note
+- It is acceptable to keep legacy utility classes for untouched routes temporarily.
+- It is not acceptable to keep them on routes that are supposed to match exact shadcn blocks.
+
+Phase 8: Introduce chart/table block fidelity where needed
+
+Goal
+- make the dashboard and admin surfaces feel like the screenshot, not like older content blocks
+
+Current problem
+- dashboard currently has no block-faithful chart/table composition
+- this is a major part of the screenshot's look
+
+Implementation direction
+- adopt `dashboard-01` chart/data-table structure directly
+- wire with real or placeholder church operational metrics as needed
+- preserve section layout and toolbar behavior from the block
+
+Potential future impact
+- attendance logs and users tables should later move to shadcn `table` or block-based data table layouts
+
+Exact visual acceptance criteria
+
+The implementation should be considered correct only if all of the following are true:
+
+1. Shell
+- authenticated shell is dark by default or opens in dark mode immediately
+- sidebar uses neutral dark sidebar tokens close to the screenshot
+- top header and inset background match block spacing and borders
+
+2. Dashboard
+- `/` looks structurally like a shadcn dashboard block
+- includes section cards and chart/table rhythm similar to `dashboard-01`
+- no warm legacy gradients remain in the main dashboard surface
+
+3. Buttons and fields
+- buttons on target routes match shadcn default/outline/secondary/destructive look
+- inputs and textareas on target routes match shadcn shapes and ring behavior
+- old rounded-full custom button identity is removed where exact shadcn parity is required
+
+4. Login
+- login uses the actual `login-02` visual language
+- no custom hero treatment that changes the block identity unless explicitly approved
+
+5. Dialogs
+- dialogs are shadcn in both container and inner form styling
+- no old legacy modal card styling remains in target dialogs
+
+Files that most likely need major revision next
+
+High-priority
+- `src/app.css`
+- `src/routes/+layout.svelte`
+- `src/routes/+page.svelte`
+- `src/routes/login/+page.svelte`
+- `src/routes/attendance/+page.svelte`
+- `src/routes/members/+page.svelte`
+- `src/lib/components/app-sidebar.svelte`
+- `src/lib/components/nav-actions.svelte`
+
+Likely wrapper cleanup
+- `src/lib/ui/components/button.svelte`
+- `src/lib/ui/components/input.svelte`
+- `src/lib/ui/components/textarea.svelte`
+- `src/lib/ui/components/form-field.svelte`
+
+Likely new dependencies/files
+- `mode-watcher`
+- generated `dashboard-01` block files under `src/lib/components`
+
+Suggested implementation sequence for the next pass
+
+Step 1
+- install `dashboard-01`
+- install `mode-watcher`
+
+Step 2
+- rework `src/app.css` to exact dark shadcn token values
+- enable dark mode in root layout
+
+Step 3
+- replace `/` with a block-faithful `dashboard-01` implementation
+
+Step 4
+- rebuild shell around block-faithful sidebar/header structure
+
+Step 5
+- remove wrapper usage from `/login`, `/attendance`, `/members`, `/`
+
+Step 6
+- rebuild dialog bodies with shadcn field primitives and real shadcn buttons
+
+Step 7
+- prune old utility classes from migrated routes
+
+Verification checklist
+
+Build verification
+- `npm run check`
+- `npm run test`
+- `npm run build`
+
+Visual verification
+- compare `/` directly against the screenshot
+- compare button shapes and colors against generated shadcn buttons
+- compare sidebar dark colors against sidebar docs dark tokens
+- compare login against generated `login-02`
+
+Code verification
+- target routes should import mostly from `$lib/components/ui/*`
+- target routes should not rely on `$ui/components/*` for visible controls
+- dark mode should be controlled via `ModeWatcher` or an intentional forced-dark strategy
+
+Key principle for the next implementation
+- Stop preserving the old theme on the routes you want to look exactly like shadcn.
+- Exactness requires adopting the generated block structure and the generated component styling with minimal overrides.

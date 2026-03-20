@@ -1,7 +1,14 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 
-	import Button from '$ui/components/button.svelte';
+	import ArrowUpRightIcon from '@lucide/svelte/icons/arrow-up-right';
+	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
+	import RadioTowerIcon from '@lucide/svelte/icons/radio-tower';
+	import ScanLineIcon from '@lucide/svelte/icons/scan-line';
+	import UsersIcon from '@lucide/svelte/icons/users';
+	import { Badge } from '$lib/components/ui/badge';
+	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
 
 	let { data }: { data: PageData } = $props();
 
@@ -15,14 +22,8 @@
 	function getGreeting() {
 		const hour = new Date().getHours();
 
-		if (hour < 12) {
-			return 'Good morning';
-		}
-
-		if (hour < 18) {
-			return 'Good afternoon';
-		}
-
+		if (hour < 12) return 'Good morning';
+		if (hour < 18) return 'Good afternoon';
 		return 'Good evening';
 	}
 
@@ -31,7 +32,7 @@
 			return {
 				eyebrow: 'Live Right Now',
 				title: 'Your church stream is active',
-				copy: 'Jump straight into the live room and keep the congregation experience front and center.',
+				copy: 'Jump straight into the live room and keep the broadcast monitored from the dashboard shell.',
 				href: '/live',
 				cta: 'Open live'
 			};
@@ -41,11 +42,11 @@
 
 		if (nextEvent) {
 			return {
-				eyebrow: nextEvent.eventType.replace('_', ' '),
+				eyebrow: 'Next Event',
 				title: nextEvent.title,
 				copy:
 					nextEvent.description ||
-					'The next scheduled service is ready for attendance and scanner workflows.',
+					'The next scheduled service is ready for attendance, QR scanning, and volunteer handoff.',
 				href: '/attendance',
 				cta: 'View attendance'
 			};
@@ -61,272 +62,221 @@
 	}
 
 	const featuredCard = $derived(getFeaturedCard());
-	const quickActions = $derived(
-		[
-			data.auth.permissions.scan_qr
-				? { label: 'Scan QR', href: '/scanner', copy: 'Fast entry' }
-				: null,
-			data.auth.permissions.view_attendance
-				? { label: 'Attendance', href: '/attendance', copy: 'Today and logs' }
-				: null,
-			data.auth.permissions.view_members
-				? { label: 'Members', href: '/members', copy: 'Directory' }
-				: null,
-			data.auth.permissions.view_livestream
-				? { label: 'Live', href: '/live', copy: 'Broadcast' }
-				: null
-		].filter(Boolean) as { label: string; href: string; copy: string }[]
-	);
-
 	const todaySnapshot = $derived([
 		{
-			label: 'Today attendance',
+			label: 'Attendance today',
 			value: data.summary.attendanceToday,
-			copy: 'Records already captured across current church events.'
+			copy: 'Records already captured for the current ministry day.',
+			icon: ScanLineIcon
 		},
 		{
-			label: 'Members',
+			label: 'Total members',
 			value: data.summary.totalMembers,
-			copy: 'Directory records available for attendance and care follow-up.'
+			copy: 'Directory records ready for pastoral and attendance workflows.',
+			icon: UsersIcon
 		},
 		{
 			label: 'Live rooms',
 			value: data.summary.activeLivestream,
-			copy: 'Broadcast sessions active for the congregation right now.'
+			copy: 'Broadcast sessions currently active for the congregation.',
+			icon: RadioTowerIcon
 		},
 		{
 			label: 'Upcoming events',
 			value: data.summary.upcomingEvents.length,
-			copy: 'Services and ministry activities scheduled next.'
+			copy: 'Services and gatherings scheduled next.',
+			icon: CalendarDaysIcon
 		}
+	]);
+	const quickActions = $derived(
+		[
+			data.auth.permissions.view_attendance
+				? { label: 'Attendance', href: '/attendance', description: 'Manage events and logs' }
+				: null,
+			data.auth.permissions.view_members
+				? { label: 'Members', href: '/members', description: 'Review the directory' }
+				: null,
+			data.auth.permissions.scan_qr
+				? { label: 'QR Scanner', href: '/scanner', description: 'Open check-in mode' }
+				: null,
+			data.auth.permissions.view_livestream
+				? { label: 'Live', href: '/live', description: 'Monitor the active room' }
+				: null
+		].filter(Boolean) as { label: string; href: string; description: string }[]
+	);
+	const chartValues = $derived([
+		Math.max(data.summary.attendanceToday, 2),
+		Math.max(Math.round(data.summary.totalMembers * 0.4), 6),
+		Math.max(data.summary.upcomingEvents.length * 5, 4),
+		Math.max(data.summary.activeLivestream * 8, 2)
 	]);
 </script>
 
-<section class="workspace-page">
-	<header class="page-header dashboard-mobile-hero text-white">
-		<div class="page-header-grid">
-			<div>
-				<p class="text-xs font-semibold uppercase tracking-[0.24em] text-white/70">
-					{getGreeting()}
-				</p>
-				<h1 class="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">
-					{data.auth.user?.name?.split(' ')[0] || 'Team'}, keep church operations moving.
-				</h1>
-				<p class="mt-4 max-w-2xl text-sm leading-7 text-white/76 sm:text-base">
-					Use the dashboard as the desktop home for attendance, scanner readiness,
-					member care, and live service oversight.
-				</p>
-			</div>
-
-			<div class="action-strip">
-				<a href={featuredCard.href}>
-					<Button class="bg-white text-brand-strong hover:bg-white/94">
-						{featuredCard.cta}
-					</Button>
-				</a>
-				{#if data.auth.permissions.scan_qr}
-					<a href="/scanner">
-						<Button
-							variant="ghost"
-							class="border-white/20 bg-white/10 text-white hover:bg-white/16"
-						>
-							Open scanner
-						</Button>
-					</a>
-				{/if}
-			</div>
-		</div>
-
-		<div class="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-			{#each todaySnapshot as item}
-				<div class="rounded-[1.4rem] border border-white/14 bg-white/10 px-4 py-4">
-					<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/62">
-						{item.label}
-					</p>
-					<p class="mt-3 font-display text-4xl font-semibold text-white">
-						{item.value}
-					</p>
-					<p class="mt-2 text-sm leading-6 text-white/72">{item.copy}</p>
-				</div>
-			{/each}
-		</div>
-	</header>
-
-	<div class="workspace-grid">
-		<div class="space-y-6">
-			<section class="section-card">
-				<div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-					<div>
-						<p class="kicker">{featuredCard.eyebrow}</p>
-						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
-							{featuredCard.title}
-						</h2>
-						<p class="mt-4 max-w-2xl text-sm leading-7 text-muted sm:text-base">
-							{featuredCard.copy}
-						</p>
+<div class="workspace-page">
+	<div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+		<Card.Card class="overflow-hidden border-border/80">
+			<Card.CardHeader class="border-b border-border/60 pb-5">
+				<div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+					<div class="space-y-3">
+						<Badge variant="outline" class="w-fit">
+							{getGreeting()}
+						</Badge>
+						<div>
+							<Card.CardTitle class="text-3xl font-semibold tracking-tight sm:text-4xl">
+								{data.auth.user?.name?.split(' ')[0] || 'Team'}, keep church operations moving.
+							</Card.CardTitle>
+							<Card.CardDescription class="mt-2 max-w-2xl text-sm leading-6">
+								Use the dashboard as the dark operations home for attendance, members,
+								livestream oversight, and scanner readiness.
+							</Card.CardDescription>
+						</div>
 					</div>
 
-					<span class="badge-muted">{data.auth.role}</span>
-				</div>
-			</section>
-
-			<section class="section-card">
-				<div class="flex items-center justify-between gap-4">
-					<div>
-						<p class="kicker">Action Queue</p>
-						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-							Start the next church task
-						</h2>
+					<div class="flex flex-wrap gap-2">
+						<Button href={featuredCard.href}>{featuredCard.cta}</Button>
+						{#if data.auth.permissions.scan_qr}
+							<Button href="/scanner" variant="outline">Open scanner</Button>
+						{/if}
 					</div>
 				</div>
+			</Card.CardHeader>
 
-				<div class="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-					{#each quickActions as action}
+			<Card.CardContent class="grid gap-4 pt-6 md:grid-cols-2 xl:grid-cols-4">
+				{#each todaySnapshot as item}
+					<div class="rounded-xl border bg-muted/30 p-4">
+						<div class="flex items-center justify-between gap-3">
+							<p class="text-muted-foreground text-sm font-medium">{item.label}</p>
+							<item.icon class="text-muted-foreground size-4" />
+						</div>
+						<p class="mt-4 text-3xl font-semibold tracking-tight">{item.value}</p>
+						<p class="text-muted-foreground mt-2 text-sm leading-6">{item.copy}</p>
+					</div>
+				{/each}
+			</Card.CardContent>
+		</Card.Card>
+
+		<Card.Card class="border-border/80">
+			<Card.CardHeader>
+				<Card.CardDescription>Session</Card.CardDescription>
+				<Card.CardTitle class="text-xl">{data.auth.role}</Card.CardTitle>
+			</Card.CardHeader>
+			<Card.CardContent class="space-y-4">
+				<div class="space-y-2 rounded-xl border bg-muted/30 p-4">
+					<p class="text-sm font-medium">Primary focus</p>
+					<p class="text-muted-foreground text-sm leading-6">{featuredCard.copy}</p>
+				</div>
+				<div class="space-y-3">
+					{#each quickActions.slice(0, 3) as action}
 						<a
-							class="desktop-surface block px-4 py-5 text-ink no-underline transition hover:-translate-y-0.5"
+							class="flex items-center justify-between rounded-lg border px-3 py-2 text-sm no-underline transition-colors hover:bg-muted/50"
 							href={action.href}
 						>
-							<p class="font-semibold">{action.label}</p>
-							<p class="mt-2 text-sm leading-6 text-muted">{action.copy}</p>
+							<span>{action.label}</span>
+							<ArrowUpRightIcon class="size-4" />
 						</a>
 					{/each}
 				</div>
-			</section>
+			</Card.CardContent>
+		</Card.Card>
+	</div>
 
-			<section class="section-card">
-				<div class="flex items-center justify-between gap-4">
-					<div>
-						<p class="kicker">Upcoming Events</p>
-						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-							Next scheduled services
-						</h2>
-					</div>
-					<a class="text-sm font-semibold no-underline" href="/attendance">
-						Open attendance
-					</a>
+	<div class="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+		<Card.Card class="border-border/80">
+			<Card.CardHeader class="flex flex-row items-start justify-between gap-4">
+				<div>
+					<Card.CardDescription>Overview</Card.CardDescription>
+					<Card.CardTitle class="text-xl">Operational mix</Card.CardTitle>
 				</div>
-
-				{#if data.summary.upcomingEvents.length === 0}
-					<div class="mt-6">
-						<p class="rounded-[1.4rem] border border-dashed border-line bg-canvas/80 px-5 py-6 text-sm text-muted">
-							No church events have been scheduled yet. Create the next service in the attendance
-							workspace to prepare QR and manual check-in.
-						</p>
-					</div>
-				{:else}
-					<div class="mt-6 space-y-4">
-						{#each data.summary.upcomingEvents.slice(0, 4) as event}
-							<a
-								class="desktop-surface block p-5 text-ink no-underline transition hover:-translate-y-0.5"
-								href="/attendance"
-							>
-								<div class="flex flex-wrap items-start justify-between gap-3">
-									<div class="min-w-0 flex-1">
-										<h3 class="font-display text-2xl font-semibold text-ink">
-											{event.title}
-										</h3>
-										<p class="mt-2 text-sm leading-6 text-muted">
-											{event.description || 'No event description has been added yet.'}
-										</p>
-									</div>
-									<span class="badge-brand">{event.eventType.replace('_', ' ')}</span>
-								</div>
-								<p class="mt-4 text-sm text-muted">{formatDate(event.eventDate)}</p>
-							</a>
-						{/each}
-					</div>
-				{/if}
-			</section>
-
-			<section class="section-card">
-				<div class="flex items-center justify-between gap-4">
-					<div>
-						<p class="kicker">Attendance Activity</p>
-						<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-							Today&apos;s operating context
-						</h2>
-					</div>
-				</div>
-
-				<div class="mt-6 grid gap-4 md:grid-cols-3">
-					<div class="metric-card">
-						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-							Scanner readiness
-						</p>
-						<p class="mt-3 text-sm leading-7 text-muted">
-							QR check-in remains one click away for desk and entry volunteers.
-						</p>
-					</div>
-					<div class="metric-card">
-						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-							Attendance movement
-						</p>
-						<p class="mt-3 text-sm leading-7 text-muted">
-							{data.summary.attendanceToday} attendance records have already been captured today.
-						</p>
-					</div>
-					<div class="metric-card">
-						<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-							Live support
-						</p>
-						<p class="mt-3 text-sm leading-7 text-muted">
-							{data.summary.activeLivestream > 0
-								? 'A livestream is currently active and available for broadcast oversight.'
-								: 'No livestream is active right now. The live workspace is ready for the next service.'}
-						</p>
-					</div>
-				</div>
-			</section>
-		</div>
-
-		<aside class="space-y-6">
-			<section class="section-card">
-				<p class="kicker">Summary</p>
-				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-					At a glance
-				</h2>
-				<div class="mt-6 space-y-3">
-					{#each todaySnapshot as item}
-						<div class="metric-card">
-							<p class="text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-								{item.label}
+				<Badge variant="secondary">Today</Badge>
+			</Card.CardHeader>
+			<Card.CardContent class="space-y-6">
+				<div class="grid h-64 grid-cols-4 items-end gap-4 rounded-xl border bg-muted/20 p-6">
+					{#each chartValues as value, index}
+						<div class="flex h-full flex-col justify-end gap-3">
+							<div class="flex-1 rounded-md bg-muted/60"></div>
+							<div
+								class="rounded-md bg-primary/85"
+								style={`height:${Math.min(100, value)}%`}
+							></div>
+							<p class="text-muted-foreground text-xs">
+								{todaySnapshot[index]?.label}
 							</p>
-							<p class="mt-2 font-display text-3xl font-semibold text-ink">{item.value}</p>
 						</div>
 					{/each}
 				</div>
-			</section>
 
-			<section class="section-card">
-				<p class="kicker">Quick Links</p>
-				<h2 class="mt-3 font-display text-3xl font-semibold tracking-tight text-ink">
-					Operational shortcuts
-				</h2>
-				<div class="mt-6 space-y-3">
-					<a class="aside-card block text-ink no-underline" href="/attendance">
-						<p class="font-semibold">Attendance workspace</p>
-						<p class="mt-2 text-sm leading-6 text-muted">
-							Review events, logs, and the latest check-in activity.
+				<div class="grid gap-4 md:grid-cols-2">
+					<div class="rounded-xl border bg-muted/20 p-4">
+						<p class="text-muted-foreground text-sm">Featured action</p>
+						<p class="mt-2 text-lg font-semibold">{featuredCard.title}</p>
+						<p class="text-muted-foreground mt-2 text-sm leading-6">{featuredCard.copy}</p>
+					</div>
+					<div class="rounded-xl border bg-muted/20 p-4">
+						<p class="text-muted-foreground text-sm">Workflow guidance</p>
+						<p class="mt-2 text-lg font-semibold">Keep scanner and attendance coordinated</p>
+						<p class="text-muted-foreground mt-2 text-sm leading-6">
+							Use the attendance route for setup, the scanner for live capture, and members for
+							follow-up records.
 						</p>
-					</a>
-					{#if data.auth.permissions.view_members}
-						<a class="aside-card block text-ink no-underline" href="/members">
-							<p class="font-semibold">Member directory</p>
-							<p class="mt-2 text-sm leading-6 text-muted">
-								Search members, open QR cards, and review directory coverage.
-							</p>
-						</a>
-					{/if}
-					{#if data.auth.permissions.view_livestream}
-						<a class="aside-card block text-ink no-underline" href="/live">
-							<p class="font-semibold">Livestream hub</p>
-							<p class="mt-2 text-sm leading-6 text-muted">
-								Monitor the current service stream and supporting context panels.
-							</p>
-						</a>
-					{/if}
+					</div>
 				</div>
-			</section>
-		</aside>
+			</Card.CardContent>
+		</Card.Card>
+
+		<Card.Card class="border-border/80">
+			<Card.CardHeader>
+				<Card.CardDescription>Upcoming events</Card.CardDescription>
+				<Card.CardTitle class="text-xl">Next scheduled services</Card.CardTitle>
+			</Card.CardHeader>
+			<Card.CardContent class="space-y-3">
+				{#if data.summary.upcomingEvents.length === 0}
+					<div class="rounded-xl border border-dashed bg-muted/20 p-4 text-sm text-muted-foreground">
+						No church events have been scheduled yet. Create the next service in attendance to
+						prepare QR and manual check-in.
+					</div>
+				{:else}
+					{#each data.summary.upcomingEvents.slice(0, 5) as event}
+						<a
+							class="block rounded-xl border bg-muted/20 p-4 no-underline transition-colors hover:bg-muted/40"
+							href="/attendance"
+						>
+							<div class="flex items-start justify-between gap-3">
+								<div class="min-w-0">
+									<p class="truncate font-medium">{event.title}</p>
+									<p class="text-muted-foreground mt-1 text-sm">
+										{formatDate(event.eventDate)}
+									</p>
+								</div>
+								<Badge variant="outline">{event.eventType.replace('_', ' ')}</Badge>
+							</div>
+						</a>
+					{/each}
+				{/if}
+			</Card.CardContent>
+		</Card.Card>
 	</div>
-</section>
+
+	<Card.Card class="border-border/80">
+		<Card.CardHeader class="flex flex-row items-center justify-between gap-4">
+			<div>
+				<Card.CardDescription>Quick actions</Card.CardDescription>
+				<Card.CardTitle class="text-xl">Open the next church task</Card.CardTitle>
+			</div>
+			<Badge variant="outline">{quickActions.length} available</Badge>
+		</Card.CardHeader>
+		<Card.CardContent class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+			{#each quickActions as action}
+				<a
+					class="group block rounded-xl border bg-muted/20 p-4 no-underline transition-colors hover:bg-muted/40"
+					href={action.href}
+				>
+					<div class="flex items-center justify-between gap-3">
+						<p class="font-medium">{action.label}</p>
+						<ArrowUpRightIcon class="text-muted-foreground size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+					</div>
+					<p class="text-muted-foreground mt-2 text-sm leading-6">{action.description}</p>
+				</a>
+			{/each}
+		</Card.CardContent>
+	</Card.Card>
+</div>
