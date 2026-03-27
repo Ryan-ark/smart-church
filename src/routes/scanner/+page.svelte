@@ -2,6 +2,14 @@
 	import { onMount } from 'svelte';
 	import type { ActionData, PageData } from './$types';
 
+	import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
+	import {
+		BarcodeFormat,
+		ChecksumException,
+		DecodeHintType,
+		FormatException,
+		NotFoundException
+	} from '@zxing/library';
 	import Button from '$ui/components/button.svelte';
 	import EmptyState from '$ui/components/empty-state.svelte';
 	import FormField from '$ui/components/form-field.svelte';
@@ -17,99 +25,109 @@
 		memberName?: string;
 	};
 
-	type BarcodeDetectorResult = { rawValue?: string };
-	type BarcodeDetectorCtor = new (options: { formats: string[] }) => {
-		detect: (source: HTMLVideoElement) => Promise<BarcodeDetectorResult[]>;
-	};
-
 	let videoElement = $state<HTMLVideoElement | null>(null);
 	let barcodeStatus = $state('Preparing the camera...');
-	let supportsBarcodeDetector = $state(false);
+	let scannerReady = $state(false);
 	let manualEntryOpen = $state(false);
 	let qrValue = $state('');
 	let hasDetectedCode = $state(false);
 
-	let cameraStream: MediaStream | null = null;
-	let detector: InstanceType<BarcodeDetectorCtor> | null = null;
-	let scanFrameHandle: number | null = null;
+	let codeReader: BrowserMultiFormatReader | null = null;
+	let scannerControls: IScannerControls | null = null;
 
 	function getFormState() {
 		return (form ?? {}) as ScanFormShape;
 	}
 
-	function cancelDetectionLoop() {
-		if (scanFrameHandle !== null) {
-			cancelAnimationFrame(scanFrameHandle);
-			scanFrameHandle = null;
-		}
+	function buildReader() {
+		const hints = new Map();
+		hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+			BarcodeFormat.QR_CODE,
+			BarcodeFormat.CODE_128,
+			BarcodeFormat.CODE_39,
+			BarcodeFormat.EAN_13,
+			BarcodeFormat.EAN_8,
+			BarcodeFormat.UPC_A,
+			BarcodeFormat.UPC_E
+		]);
+		hints.set(DecodeHintType.TRY_HARDER, true);
+
+		return new BrowserMultiFormatReader(hints);
 	}
 
 	function stopScanner() {
-		cancelDetectionLoop();
-		cameraStream?.getTracks().forEach((track) => track.stop());
-		cameraStream = null;
+		scannerControls?.stop();
+		scannerControls = null;
+		codeReader = null;
+		scannerReady = false;
 	}
 
-	async function runDetectionLoop() {
-		if (!videoElement || !detector || hasDetectedCode) {
-			return;
-		}
-
-		try {
-			const barcodes = await detector.detect(videoElement);
-			const detectedCode = barcodes[0]?.rawValue?.trim();
-
-			if (detectedCode) {
-				qrValue = detectedCode;
-				hasDetectedCode = true;
-				manualEntryOpen = false;
-				barcodeStatus = 'QR captured. Confirm the event and record the attendance.';
-				return;
-			}
-		} catch {
-			barcodeStatus = 'Camera is active, but QR detection failed. Use the manual field if needed.';
-		}
-
-		scanFrameHandle = requestAnimationFrame(runDetectionLoop);
+	function isRecoverableScanError(error: unknown) {
+		return (
+			error instanceof NotFoundException ||
+			error instanceof ChecksumException ||
+			error instanceof FormatException
+		);
 	}
 
 	async function startScanner() {
-		const BarcodeDetectorClass = (
-			window as Window & { BarcodeDetector?: BarcodeDetectorCtor }
-		).BarcodeDetector;
-
-		if (!videoElement || !navigator.mediaDevices) {
-			barcodeStatus = 'This browser does not expose a camera for QR scanning.';
+		if (!videoElement || !navigator.mediaDevices || hasDetectedCode) {
 			return;
 		}
 
-		if (!BarcodeDetectorClass) {
-			barcodeStatus =
-				'Camera preview is available, but barcode detection is not supported. Use manual entry instead.';
-			return;
-		}
+		stopScanner();
+		barcodeStatus = 'Requesting camera access...';
 
 		try {
-			supportsBarcodeDetector = true;
-			detector = new BarcodeDetectorClass({ formats: ['qr_code'] });
-			cameraStream = await navigator.mediaDevices.getUserMedia({
-				video: { facingMode: 'environment' }
-			});
-			videoElement.srcObject = cameraStream;
-			await videoElement.play();
-			barcodeStatus = 'Point the frame at a member QR code.';
-			scanFrameHandle = requestAnimationFrame(runDetectionLoop);
+			codeReader = buildReader();
+			scannerControls = await codeReader.decodeFromConstraints(
+				{
+					audio: false,
+					video: {
+						facingMode: { ideal: 'environment' },
+						width: { ideal: 1280 },
+						height: { ideal: 720 }
+					}
+				},
+				videoElement,
+				(result, error) => {
+					if (result && !hasDetectedCode) {
+						const detectedCode = result.getText()?.trim();
+
+						if (detectedCode) {
+							qrValue = detectedCode;
+							hasDetectedCode = true;
+							manualEntryOpen = false;
+							scannerReady = true;
+							barcodeStatus =
+								'Code captured. Confirm the event and record the attendance.';
+							scannerControls?.stop();
+							scannerControls = null;
+						}
+
+						return;
+					}
+
+					if (error && !isRecoverableScanError(error)) {
+						barcodeStatus =
+							'Camera is active, but decoding failed. Try a clearer code or use manual entry.';
+					}
+				}
+			);
+
+			scannerReady = true;
+			barcodeStatus = 'Point the frame at a member QR or barcode.';
 		} catch {
-			barcodeStatus = 'Camera access was blocked or unavailable. Use manual QR entry instead.';
+			stopScanner();
+			barcodeStatus = 'Camera access was blocked or unavailable. Use manual entry instead.';
 		}
 	}
 
 	function scanNext() {
 		hasDetectedCode = false;
 		qrValue = '';
-		barcodeStatus = 'Point the frame at the next member QR code.';
-		cancelDetectionLoop();
-		scanFrameHandle = requestAnimationFrame(runDetectionLoop);
+		barcodeStatus = 'Point the frame at the next member QR or barcode.';
+		void startScanner();
 	}
 
 	$effect(() => {
@@ -121,16 +139,20 @@
 		if (currentQrValue) {
 			qrValue = currentQrValue;
 			hasDetectedCode = true;
+			stopScanner();
 		}
 
 		if (getFormState().success) {
 			manualEntryOpen = false;
 			hasDetectedCode = true;
+			stopScanner();
 		}
 	});
 
 	onMount(() => {
-		void startScanner();
+		if (data.canScan && data.events.length > 0) {
+			void startScanner();
+		}
 
 		return () => {
 			stopScanner();
@@ -149,16 +171,27 @@
 					Desktop QR scanner workspace
 				</h1>
 				<p class="mt-4 max-w-3xl text-sm leading-7 text-white/72 sm:text-base">
-					Keep the camera in the center, the selected event visible, and the confirmation controls alongside the live feed.
+					Keep the camera in the center, the selected event visible, and the confirmation controls
+					alongside the live feed.
 				</p>
 			</div>
 
 			<div class="action-strip">
-				<Button type="button" variant="ghost" class="border-white/15 bg-white/10 text-white hover:bg-white/18" onclick={() => (manualEntryOpen = !manualEntryOpen)}>
+				<Button
+					type="button"
+					variant="ghost"
+					class="border-white/15 bg-white/10 text-white hover:bg-white/18"
+					onclick={() => (manualEntryOpen = !manualEntryOpen)}
+				>
 					{manualEntryOpen ? 'Hide manual entry' : 'Paste QR manually'}
 				</Button>
 				{#if hasDetectedCode}
-					<Button type="button" variant="ghost" class="border-white/15 bg-white/10 text-white hover:bg-white/18" onclick={scanNext}>
+					<Button
+						type="button"
+						variant="ghost"
+						class="border-white/15 bg-white/10 text-white hover:bg-white/18"
+						onclick={scanNext}
+					>
 						Scan next
 					</Button>
 				{/if}
@@ -167,9 +200,15 @@
 	</header>
 
 	{#if !data.canScan}
-		<EmptyState title="Scanner access is restricted" copy="Your current role does not have permission to record QR attendance." />
+		<EmptyState
+			title="Scanner access is restricted"
+			copy="Your current role does not have permission to record QR attendance."
+		/>
 	{:else if data.events.length === 0}
-		<EmptyState title="No active events to scan into" copy="Create an event first so attendance can be recorded against it." />
+		<EmptyState
+			title="No active events to scan into"
+			copy="Create an event first so attendance can be recorded against it."
+		/>
 	{:else}
 		<div class="grid gap-6 xl:grid-cols-[minmax(0,1.15fr)_24rem]">
 			<section class="scanner-stage overflow-hidden rounded-[2rem] p-5 text-white sm:p-6">
@@ -180,13 +219,20 @@
 						</p>
 						<p class="mt-2 text-sm text-white/72">{barcodeStatus}</p>
 					</div>
-					{#if supportsBarcodeDetector}
-						<span class="badge-muted border-white/10 bg-white/10 text-white/75">Live camera</span>
+					{#if scannerReady}
+						<span class="badge-muted border-white/10 bg-white/10 text-white/75">
+							Live scanner
+						</span>
 					{/if}
 				</div>
 
 				<div class="relative mt-6 overflow-hidden rounded-[2rem] border border-white/10 bg-black">
-					<video bind:this={videoElement} class="h-[26rem] w-full object-cover xl:h-[34rem]" muted playsinline></video>
+					<video
+						bind:this={videoElement}
+						class="h-[26rem] w-full object-cover xl:h-[34rem]"
+						muted
+						playsinline
+					></video>
 
 					<div class="absolute inset-0 grid place-items-center px-6 py-10">
 						<div class="scanner-frame"></div>
@@ -204,11 +250,26 @@
 						Selected event
 					</p>
 					<form class="mt-4 space-y-5" method="POST" action="?/recordAttendance">
-						<FormField label="Event" forId="eventId" error={getFormState().intent === 'record-attendance' ? getFormState().errors?.eventId?.[0] : undefined}>
+						<FormField
+							label="Event"
+							forId="eventId"
+							error={getFormState().intent === 'record-attendance'
+								? getFormState().errors?.eventId?.[0]
+								: undefined}
+						>
 							{#snippet children()}
-								<select id="eventId" name="eventId" class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white focus:border-brand-soft focus:ring-brand-soft">
+								<select
+									id="eventId"
+									name="eventId"
+									class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white focus:border-brand-soft focus:ring-brand-soft"
+								>
 									{#each data.events as event}
-										<option value={event.id} selected={(typeof getFormState().form?.eventId === 'string' ? String(getFormState().form?.eventId) : data.selectedEventId || data.events[0]?.id) === event.id}>
+										<option
+											value={event.id}
+											selected={(typeof getFormState().form?.eventId === 'string'
+												? String(getFormState().form?.eventId)
+												: data.selectedEventId || data.events[0]?.id) === event.id}
+										>
 											{event.title} - {new Date(event.eventDate).toLocaleString()}
 										</option>
 									{/each}
@@ -218,11 +279,21 @@
 
 						{#if getFormState().success}
 							<div class="rounded-[1.5rem] border border-success/20 bg-success/10 p-5 text-white">
-								<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">Attendance recorded</p>
-								<h2 class="mt-3 font-display text-3xl font-semibold">{getFormState().memberName || 'Member recorded'}</h2>
+								<p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/65">
+									Attendance recorded
+								</p>
+								<h2 class="mt-3 font-display text-3xl font-semibold">
+									{getFormState().memberName || 'Member recorded'}
+								</h2>
 								<p class="mt-3 text-sm leading-6 text-white/78">{getFormState().message}</p>
 								<div class="mt-5">
-									<Button type="button" class="bg-white text-brand-strong hover:bg-white/92" onclick={scanNext}>Scan next</Button>
+									<Button
+										type="button"
+										class="bg-white text-brand-strong hover:bg-white/92"
+										onclick={scanNext}
+									>
+										Scan next
+									</Button>
 								</div>
 							</div>
 						{:else}
@@ -233,20 +304,40 @@
 							{/if}
 
 							{#if manualEntryOpen}
-								<FormField label="QR value" forId="qrValue" error={getFormState().intent === 'record-attendance' ? getFormState().errors?.qrValue?.[0] : undefined} hint="Paste the QR payload only if the camera cannot capture it.">
+								<FormField
+									label="Code value"
+									forId="qrValue"
+									error={getFormState().intent === 'record-attendance'
+										? getFormState().errors?.qrValue?.[0]
+										: undefined}
+									hint="Paste the QR or barcode payload only if the camera cannot capture it."
+								>
 									{#snippet children()}
-										<input id="qrValue" name="qrValue" class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white placeholder:text-white/40 focus:border-brand-soft focus:ring-brand-soft" bind:value={qrValue} placeholder="smart-church://member/..." required />
+										<input
+											id="qrValue"
+											name="qrValue"
+											class="w-full rounded-[1.15rem] border border-white/10 bg-white/10 px-4 py-3.5 text-sm text-white placeholder:text-white/40 focus:border-brand-soft focus:ring-brand-soft"
+											bind:value={qrValue}
+											placeholder="smart-church://member/... or barcode value"
+											required
+										/>
 									{/snippet}
 								</FormField>
 							{:else}
 								<div class="rounded-[1.35rem] border border-white/10 bg-white/6 px-4 py-4">
-									<p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">Detected QR</p>
-									<p class="mt-3 break-all text-sm leading-6 text-white/80">{qrValue || 'Waiting for camera capture...'}</p>
+									<p class="text-xs font-semibold uppercase tracking-[0.16em] text-white/55">
+										Detected code
+									</p>
+									<p class="mt-3 break-all text-sm leading-6 text-white/80">
+										{qrValue || 'Waiting for camera capture...'}
+									</p>
 								</div>
 								<input type="hidden" name="qrValue" value={qrValue} />
 							{/if}
 
-							<Button type="submit" block class="bg-white text-brand-strong hover:bg-white/92">Record attendance</Button>
+							<Button type="submit" block class="bg-white text-brand-strong hover:bg-white/92">
+								Record attendance
+							</Button>
 						{/if}
 					</form>
 				</section>
@@ -257,8 +348,8 @@
 					</p>
 					<div class="mt-4 space-y-3 text-sm leading-6 text-white/75">
 						<p>Keep the event selected before scanning the next attendee.</p>
-						<p>Use manual QR entry if the camera or browser detector is unavailable.</p>
-						<p>Leave this panel open to confirm each result without hiding the camera.</p>
+						<p>The camera now supports QR plus common 1D barcode formats through ZXing.</p>
+						<p>Use manual entry only if the camera cannot capture the code clearly.</p>
 					</div>
 				</section>
 			</aside>
